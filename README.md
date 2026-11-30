@@ -28,3 +28,7 @@ To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commi
 - Landscape only, iPhone only, status bar hidden (`mobile/ios-customize.mjs`). Checks: `node mobile/test-mobile.mjs`.
 - Built by `.github/workflows/ios-build.yml` (manual; modes unsigned / signed / testflight), the same route that works for «منو تقصد؟». Needs repository variables `BUNDLE_ID`, `APPLE_TEAM_ID` and secrets `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`.
 - `mobile/resources/icon-only.png` is a TEMPORARY icon cropped from the menu art.
+
+## Rewards (game-src/src/08_rewards.js)
+- Daily gift chest on the main menu (7-day streak; day 3/5/7 give gems, day 7 a guaranteed rare-or-better item), chests in the shop: «صندوق النعال» 300 coins, «الصندوق الملكي» 20 gems. Odds are shown in the shop. Items never repeat; a level-up gives +5 gems.
+- Tap-to-crack chest show (3 taps, rising shakes, flash, confetti, rarity stamp), flying coins/gems into the counters, painted menu buttons lift and bounce on press, haptics in the iPhone app (`@capacitor/haptics`).
