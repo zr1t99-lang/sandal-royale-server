@@ -1,0 +1,241 @@
+# iOS build for «حرب النعال» / Sandal Royale on a GitHub-hosted macOS runner (no Mac needed). Same route that works for «منو تقصد؟».
+# Start it by hand: GitHub → Actions → "iOS build" → Run workflow. It never starts by itself.
+#   mode = unsigned   → compiles the app WITHOUT signing (checks that everything builds)
+#   mode = signed     → also signs it (Apple signs automatically through an App Store Connect API key) and produces an .ipa
+#   mode = testflight → signed + uploads to TestFlight
+# The game is copied INTO the app (mobile/www from game.zip), so it opens instantly and works vs computer without internet;
+# only online play talks to the server.
+# Needed in THIS repository (Settings → Secrets and variables → Actions):
+#   variables BUNDLE_ID (e.g. com.doonstudios.sandalroyale), APPLE_TEAM_ID;   secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (only for signed / testflight)
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'unsigned | signed | testflight'
+        type: choice
+        options: [unsigned, signed, testflight]
+        default: unsigned
+      marketing_version:
+        description: 'App version shown in the store (e.g. 1.0.0)'
+        default: '1.0.0'
+      build_number:
+        description: 'Build number (leave empty = this run number)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
+jobs:
+  # ---- cheap Linux job first: stops early (and clearly) when a setting is missing, before any macOS minute is spent ----
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MODE: ${{ inputs.mode }}
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      S_ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+      S_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      S_ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check settings (fails with a clear message)
+        run: |
+          set -e
+          fail=0
+          need() { if [ -z "${!1}" ]; then echo "::error::Missing $2 (Settings → Secrets and variables → Actions in this repository)"; fail=1; fi; }
+          need BUNDLE_ID "repository variable BUNDLE_ID (e.g. com.doonstudios.sandalroyale)"
+          if [ "$MODE" != "unsigned" ]; then
+            need APPLE_TEAM_ID "repository variable APPLE_TEAM_ID"
+            need S_ASC_KEY "secret ASC_KEY_P8 (the whole text of the AuthKey_XXXX.p8 file)"
+            need S_ASC_KEY_ID "secret ASC_KEY_ID"
+            need S_ASC_ISSUER "secret ASC_ISSUER_ID"
+          fi
+          [ "$fail" = "0" ] || exit 1
+          node mobile/configure.mjs
+          rm -f mobile/capacitor.config.json
+      - name: Project checks (no network, no dependencies)
+        run: node mobile/test-mobile.mjs
+
+  ios:
+    needs: preflight
+    # macOS minutes are FREE and unlimited on public repositories; on private repositories they count 10x against the monthly free allowance (see mobile/README.md).
+    runs-on: macos-26   # App Store Connect only accepts apps built with Xcode 26 (iOS 26 SDK) or later
+    timeout-minutes: 45
+    env:
+      MODE: ${{ inputs.mode }}
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      MARKETING_VERSION: ${{ inputs.marketing_version }}
+      BUILD_NUMBER: ${{ inputs.build_number != '' && inputs.build_number || github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+
+      - name: Use the newest Xcode 26+ on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$X" ] || { echo "::error::No Xcode 26 or newer on this runner (Apple requires the iOS 26 SDK). Installed: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; exit 1; }
+          sudo xcode-select -s "$X/Contents/Developer"
+          echo "Using $X"
+
+      - name: Show tool versions
+        run: |
+          mkdir -p logs
+          { xcodebuild -version; xcode-select -p; node -v; npm -v; pod --version; sw_vers; } 2>&1 | tee logs/versions.txt
+
+      - name: Write Capacitor config and put the game inside the app
+        working-directory: mobile
+        run: |
+          node configure.mjs
+          node build-www.mjs
+
+      - name: Install JavaScript dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund 2>&1 | tee ../logs/npm-install.log
+
+      - name: Create the iOS project
+        working-directory: mobile
+        run: |
+          set -o pipefail
+          npx cap add ios 2>&1 | tee ../logs/cap-add.log
+          test -f ios/App/App/Info.plist || { echo "::error::cap add did not create Info.plist"; exit 1; }
+          node ios-customize.mjs ios/App/App/Info.plist
+          # The bundle id goes ONLY into the App target's project (never on the xcodebuild command line: that would give every plugin framework the
+          # same id → App Store "CFBundleIdentifier Collision").
+          perl -pi -e "s/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/g" ios/App/App.xcodeproj/project.pbxproj
+          grep -n "PRODUCT_BUNDLE_IDENTIFIER" ios/App/App.xcodeproj/project.pbxproj
+
+      - name: Icons and launch screen
+        working-directory: mobile
+        run: |
+          set -o pipefail
+          npx capacitor-assets generate --ios 2>&1 | tee ../logs/assets.log
+
+      - name: Sync Capacitor and install iOS dependencies (CocoaPods)
+        working-directory: mobile
+        run: |
+          set -o pipefail
+          npx cap sync ios 2>&1 | tee ../logs/cap-sync.log
+
+      - name: Compile for the iPhone Simulator (unsigned check)
+        working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ../../build/sim \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            TARGETED_DEVICE_FAMILY=1 \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../../../logs/xcodebuild-simulator.log
+
+      - name: Compile for a real iPhone, unsigned
+        if: inputs.mode == 'unsigned'
+        working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ../../build/device \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            TARGETED_DEVICE_FAMILY=1 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee ../../../logs/xcodebuild-device-unsigned.log
+          cd ../../build/device/Build/Products/Release-iphoneos && zip -qr "$GITHUB_WORKSPACE/sandal-unsigned-app.zip" App.app
+
+      # ---------------- signed builds (after Apple Developer enrollment) ----------------
+      # Signing is done by Apple's cloud signing: Xcode logs in with an App Store Connect API key, creates the distribution certificate and the provisioning profile by itself (-allowProvisioningUpdates). Nothing to export from a Mac.
+      # The archive is built UNSIGNED and signed only at export (App Store distribution): automatic signing of the archive itself wants a development
+      # profile, which needs a registered iPhone in the team ("Your team has no devices"); forcing "Apple Distribution" conflicts with automatic signing.
+      - name: Write the App Store Connect API key
+        if: inputs.mode != 'unsigned'
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          # strip Windows line endings (\r): Xcode's PEM parser rejects them ("invalidPEMDocument")
+          printf '%s\n' "$ASC_KEY" | tr -d '\r' > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          grep -q "BEGIN.*PRIVATE.*KEY" "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" || { echo "::error::ASC_KEY_P8 does not look like a .p8 key (open the .p8 file in Notepad and paste ALL of its text)"; exit 1; }
+
+      - name: Archive and export the signed .ipa
+        if: inputs.mode != 'unsigned'
+        working-directory: mobile/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          KEYPATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEYPATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER")
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath ../../build/App.xcarchive \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            TARGETED_DEVICE_FAMILY=1 \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee ../../../logs/xcodebuild-archive.log
+          cat > ../../build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath ../../build/App.xcarchive \
+            -exportOptionsPlist ../../build/ExportOptions.plist -exportPath ../../build/export \
+            "${AUTH[@]}" 2>&1 | tee ../../../logs/xcodebuild-export.log
+          cp ../../build/export/*.ipa "$GITHUB_WORKSPACE/sandal-signed.ipa"
+
+      - name: Upload to TestFlight
+        if: inputs.mode == 'testflight'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcrun altool --upload-app --type ios --file sandal-signed.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER" 2>&1 | tee logs/testflight-upload.log
+
+      - name: Remove the API key from the runner
+        if: always() && inputs.mode != 'unsigned'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" || true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: logs/
+          retention-days: 14
+
+      - name: Upload build output
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-output
+          path: |
+            sandal-unsigned-app.zip
+            sandal-signed.ipa
+          if-no-files-found: ignore
+          retention-days: 7

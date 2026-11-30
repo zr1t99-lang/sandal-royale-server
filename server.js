@@ -34,7 +34,7 @@ function getParts() {
   return parts;
 }
 const gz = new Map();   // gzip cache for text files
-const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
 const MODES = ['classic', 'hot', 'rain', 'gold'];
 // MOVED_TO (set only on an old address): the home page forwards players to the new address and hands over the profile saved
 // on this site (progress, coins, friend code, friends), since a phone keeps saved data separately for every web address.
