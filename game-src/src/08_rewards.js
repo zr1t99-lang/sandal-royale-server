@@ -106,36 +106,27 @@ const Buzz = (k) => {
   try { navigator.vibrate && navigator.vibrate(k === 'heavy' ? 40 : k === 'success' ? [30, 40, 60] : 15); } catch (e) { }
 };
 
-/* ---------------- chest artwork (SVG, base + lid so the lid can fly off) ---------------- */
-const CHEST_COL = {
-  daily: { w1: '#c9773a', w2: '#7a3e17', w3: '#4e240b', m1: '#fff1a8', m2: '#f2b532', m3: '#9a5a07', gem: '#ff4d6d' },
-  wood: { w1: '#b9875a', w2: '#6e4526', w3: '#3d230f', m1: '#e9eef5', m2: '#a8b3c2', m3: '#55606f', gem: '#45c4ff' },
-  royal: { w1: '#a04bf0', w2: '#5a1aa0', w3: '#300b5c', m1: '#fff1a8', m2: '#f2b532', m3: '#9a5a07', gem: '#ff4dd2' }
+/* ---------------- chest artwork (painted PNGs in ui/, made with ChatGPT image gen) ----------------
+   Each chest is one picture shown twice: the bottom part (class cb) and the top part (class cl, the lid) are cut out
+   with clip-path at the lid seam, so the lid can still fly off in the opening show. LID = where the seam sits (% from top). */
+const CHEST_ART = {
+  daily: { src: 'ui/chest_daily.png', lid: 57 },
+  wood: { src: 'ui/chest_wood.png', lid: 57 },
+  royal: { src: 'ui/chest_royal.png', lid: 58 }
 };
 function chestSVG(kind) {
-  const C = CHEST_COL[kind] || CHEST_COL.daily, id = 'cg' + kind;
-  const defs = '<defs><linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.w1 + '"/><stop offset=".6" stop-color="' + C.w2 + '"/><stop offset="1" stop-color="' + C.w3 + '"/></linearGradient>' +
-    '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + C.m1 + '"/><stop offset=".45" stop-color="' + C.m2 + '"/><stop offset="1" stop-color="' + C.m3 + '"/></linearGradient>' +
-    '<radialGradient id="' + id + 'g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="' + C.gem + '"/><stop offset="1" stop-color="#2a0614"/></radialGradient></defs>';
-  const base = '<svg class="cb" viewBox="0 0 200 200">' + defs +
-    '<ellipse cx="100" cy="188" rx="86" ry="10" fill="rgba(0,0,0,.35)"/>' +
-    '<rect x="18" y="96" width="164" height="88" rx="14" fill="url(#' + id + 'w)" stroke="#2a1205" stroke-width="5"/>' +
-    '<path d="M24 126h152M24 154h152" stroke="rgba(0,0,0,.28)" stroke-width="3"/><path d="M26 106h148" stroke="rgba(255,255,255,.25)" stroke-width="3"/>' +
-    '<rect x="34" y="96" width="20" height="88" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="4"/><rect x="146" y="96" width="20" height="88" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="4"/>' +
-    '<rect x="78" y="100" width="44" height="46" rx="9" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="4"/>' +
-    '<path d="M100 112l9 10-9 13-9-13z" fill="url(#' + id + 'g)" stroke="#2a1205" stroke-width="2.5"/></svg>';
-  const lid = '<svg class="cl" viewBox="0 0 200 200">' +
-    '<path d="M18 100V78c0-34 30-52 82-52s82 18 82 52v22z" fill="url(#' + id + 'w)" stroke="#2a1205" stroke-width="5" stroke-linejoin="round"/>' +
-    '<path d="M30 70c8-22 36-32 70-32s62 10 70 32" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M34 100V66c3-14 10-22 20-28v62zM166 100V66c-3-14-10-22-20-28v62z" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="4" stroke-linejoin="round"/>' +
-    '<rect x="14" y="92" width="172" height="14" rx="6" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="4"/>' +
-    '<rect x="86" y="94" width="28" height="22" rx="5" fill="url(#' + id + 'm)" stroke="#2a1205" stroke-width="3.5"/></svg>';
-  return base + lid;
+  const A = CHEST_ART[kind] || CHEST_ART.daily;
+  const img = (cls, clip) => '<img class="chimg ' + cls + '" alt="" draggable="false" src="' + A.src + '" style="clip-path:inset(' + clip + ')">';
+  return img('cb', A.lid + '% 0 0 0') + img('cl', '0 0 ' + (100 - A.lid - 1) + '% 0');
 }
+// load them early so the chest never pops in half-drawn
+Object.values(CHEST_ART).forEach(a => { const i = new Image(); i.src = a.src; });
 
 /* ---------------- styles ---------------- */
 (function () {
   const st = document.createElement('style'); st.textContent = `
+/* painted chest pictures (base + lid halves of the same image) */
+.chimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
 /* main-menu gift button */
 .giftb{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .giftb .gc{position:relative;width:100%;aspect-ratio:1;animation:gbob 2.2s ease-in-out infinite;filter:drop-shadow(0 calc(var(--u)*6) calc(var(--u)*6) rgba(0,0,0,.5))}
@@ -171,8 +162,8 @@ function chestSVG(kind) {
 #sr-chest canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #sr-chest .ch{position:absolute;left:50%;top:60%;width:56vmin;height:56vmin;transform:translate(-50%,-50%);will-change:transform}
 #sr-chest .ch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#sr-chest .ch .cl{transform-origin:50% 52%;transition:transform .55s cubic-bezier(.2,1.6,.4,1),opacity .5s}
-#sr-chest .ch .glow{position:absolute;left:12%;right:12%;top:44%;height:8%;border-radius:50%;background:#fff6c8;opacity:0;filter:blur(calc(var(--g,0)*1vmin + 2px));transition:opacity .2s,filter .2s;mix-blend-mode:screen}
+#sr-chest .ch .cl{transform-origin:50% 57%;transition:transform .55s cubic-bezier(.2,1.6,.4,1),opacity .5s}
+#sr-chest .ch .glow{position:absolute;left:12%;right:12%;top:53%;height:8%;z-index:1;border-radius:50%;background:#fff6c8;opacity:0;filter:blur(calc(var(--g,0)*1vmin + 2px));transition:opacity .2s,filter .2s;mix-blend-mode:screen}
 #sr-chest .ch.drop{animation:cdrop .75s cubic-bezier(.3,1.5,.5,1) both}
 #sr-chest .ch.sh1{animation:csh .35s ease-out}
 #sr-chest .ch.sh2{animation:csh2 .4s ease-out}
