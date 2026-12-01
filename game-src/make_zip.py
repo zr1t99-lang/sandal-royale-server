@@ -5,7 +5,7 @@ import os, zipfile
 here = os.path.dirname(os.path.abspath(__file__)); zpath = os.path.join(here, '..', 'game.zip')
 old = zipfile.ZipFile(zpath); files = {n: old.read(n) for n in old.namelist()}; old.close()
 files['index.html'] = open(os.path.join(here, 'dist', 'index.html'), 'rb').read()
-for sub, prefix in (('vendor', 'vendor/'), ('pages', '')):
+for sub, prefix in (('vendor', 'vendor/'), ('pages', ''), ('ui', 'ui/')):
     base = os.path.join(here, sub)
     for root, _, names in os.walk(base):
         for f in names:

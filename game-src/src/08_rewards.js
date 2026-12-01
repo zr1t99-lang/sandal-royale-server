@@ -159,6 +159,8 @@ function chestSVG(kind) {
 #sr-chest{position:fixed;inset:0;z-index:130;display:none;overflow:hidden;font-family:var(--f-body);color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;
   background:radial-gradient(ellipse at 50% 55%,#5a2a7a 0%,#2a0f3a 45%,#0e0414 100%)}
 #sr-chest.on{display:block;animation:fadein .25s ease-out}
+#sr-chest .cbg{position:absolute;inset:-4%;background:url(art/L/main.jpg) center/cover no-repeat;filter:blur(10px) brightness(.4) saturate(1.2)}
+#sr-chest .cbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 58%,rgba(120,50,150,.35),rgba(10,3,15,.75) 75%)}
 #sr-chest .rays{position:absolute;left:50%;top:52%;width:240vmax;height:240vmax;transform:translate(-50%,-50%);opacity:.0;transition:opacity .6s;
   background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.10) 0 6deg,rgba(255,255,255,0) 6deg 18deg);animation:spin 18s linear infinite;
   -webkit-mask:radial-gradient(circle,#000 0,transparent 32%);mask:radial-gradient(circle,#000 0,transparent 32%)}
@@ -191,7 +193,7 @@ function chestSVG(kind) {
   background:linear-gradient(160deg,var(--c1),var(--c2));border:.8vmin solid #fff;box-shadow:0 0 0 .6vmin #3a1606,0 0 6vmin var(--c1);overflow:hidden}
 #sr-chest .rc .fc::after{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%);transform:translateX(-60%);animation:shine 2.2s ease-in-out infinite 1s}
 #sr-chest .rc img{width:80%;height:auto;filter:drop-shadow(0 .8vmin 0 rgba(0,0,0,.35))}
-#sr-chest .rc .ic{width:15vmin;height:15vmin;filter:drop-shadow(0 .8vmin 0 rgba(0,0,0,.35))}#sr-chest .rc .ic svg{width:100%;height:100%}
+#sr-chest .rc .ic{width:15vmin;height:15vmin;filter:drop-shadow(0 .8vmin 0 rgba(0,0,0,.35))}#sr-chest .rc .ic svg,#sr-chest .rc .ic img{width:100%;height:100%;object-fit:contain}
 #sr-chest .rc b{font:400 4.6vmin/1.1 var(--f-display);-webkit-text-stroke:1vmin #3a1606;paint-order:stroke fill;text-align:center;padding:0 1vmin}
 #sr-chest .rc .rl{position:absolute;top:1.6vmin;left:50%;transform:translateX(-50%);padding:.5vmin 2.4vmin;border-radius:3vmin;background:#3a1606;color:var(--c1);font:900 3vmin/1.2 var(--f-body);white-space:nowrap;border:.4vmin solid var(--c1);z-index:3}
 #sr-chest .rc.legend .fc{animation:lglow 1.2s ease-in-out infinite}
@@ -223,7 +225,7 @@ function chestSVG(kind) {
 
 /* flying coins / gems into the counters */
 .flyc{position:fixed;z-index:140;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;will-change:transform}
-.flyc svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.flyc svg,.flyc img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
 .cpop{animation:cpopn .28s ease-out}
 @keyframes cpopn{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 
@@ -235,6 +237,7 @@ function chestSVG(kind) {
 .chests .ck .cv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .chests .ck b{display:block;font-family:var(--f-display);font-weight:400;font-size:calc(var(--m)*22)}
 .chests .ck .pr{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 14px;border-radius:20px;background:linear-gradient(#fff2a0,#f6b93b 55%,#d0800f);color:#3a1606;font-weight:900;font-size:calc(var(--m)*18)}
+.gi{height:1.15em;width:auto;vertical-align:-.2em}
 .chests .ck .pr.no{filter:grayscale(.8);opacity:.7}
 .chests .ck .od{font-size:calc(var(--m)*12.5);opacity:.85;margin-top:6px;line-height:1.5}
 .chests .ck:active{transform:scale(.97)}
@@ -245,8 +248,9 @@ function chestSVG(kind) {
 `; document.head.appendChild(st);
 })();
 
-const COIN_SVG = '<svg viewBox="0 0 24 24"><defs><radialGradient id="fcg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f6b93b"/><stop offset="1" stop-color="#a0600a"/></radialGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#fcg)" stroke="#7a4206" stroke-width="1.4"/><path d="M12 6.5l1.6 3.4 3.7.4-2.8 2.5.8 3.6L12 14.6 8.7 16.4l.8-3.6-2.8-2.5 3.7-.4z" fill="#ffe27a" stroke="#a0600a" stroke-width=".8"/></svg>';
-const GEM_SVG = '<svg viewBox="0 0 24 24"><path d="M6.2 3.6h11.6l4 5.4L12 21.4 2.2 9z" fill="#c43cf0" stroke="#5a1596" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.2 9h19.6M9 3.6 7.4 9 12 21.4M15 3.6 16.6 9 12 21.4" fill="none" stroke="#ffd8ff" stroke-width=".9" opacity=".7"/></svg>';
+// the exact coin and gem from the menu artwork (cut out by game-src/ui, 160 px)
+const COIN_SVG = '<img alt="" draggable="false" src="ui/coin.png">';
+const GEM_SVG = '<img alt="" draggable="false" src="ui/gem.png">';
 
 /* ---------------- particles (one canvas, used by the chest show) ---------------- */
 class Burst {
@@ -281,7 +285,7 @@ const ChestShow = {
   el: null,
   _build() {
     const e = this.el = document.createElement('div'); e.id = 'sr-chest';
-    e.innerHTML = '<div class="rays"></div><div class="halo"></div><canvas></canvas><div class="ttl"></div><div class="ch"><div class="glow"></div></div><div class="cards"></div><div class="flash"></div><div class="tap">اضغط للفتح!</div><button class="ok">تمام</button>';
+    e.innerHTML = '<div class="cbg"></div><div class="rays"></div><div class="halo"></div><canvas></canvas><div class="ttl"></div><div class="ch"><div class="glow"></div></div><div class="cards"></div><div class="flash"></div><div class="tap">اضغط للفتح!</div><button class="ok">تمام</button>';
     document.body.appendChild(e); this.fx = new Burst(e.querySelector('canvas'));
     e.addEventListener('pointerdown', ev => { if (ev.target.closest('.ok')) return; this._tap(ev); });
     e.querySelector('.ok').addEventListener('click', () => this._done());
@@ -353,6 +357,7 @@ const ChestShow = {
   }
 };
 window.ChestShow = ChestShow;
+['ui/coin.png', 'ui/gem.png'].forEach(u => { const i = new Image(); i.src = u; });
 
 /* ---------------- menu glue ---------------- */
 Object.assign(MenuController.prototype, {
@@ -431,11 +436,11 @@ Object.assign(MenuController.prototype, {
     const P = Profile.d, odds = k => { const o = CHESTS[k].odds; return ['common', 'rare', 'legend'].filter(r => o[r]).map(r => RARITY[r].n + ' ' + o[r] + '٪').join(' · '); };
     const ck = k => { const C = CHESTS[k], has = P[C.cur] >= C.price;
       return '<div class="ck ' + k + '" data-chest="' + k + '"><div class="cv">' + chestSVG(k) + '</div><b>' + C.n + '</b>' +
-        '<span class="pr' + (has ? '' : ' no') + '">' + (C.cur === 'gems' ? '💎' : '<i class="coin"></i>') + ' ' + C.price + '</span>' +
+        '<span class="pr' + (has ? '' : ' no') + '">' + (C.cur === 'gems' ? '<img class="gi" alt="" src="ui/gem.png">' : '<i class="coin"></i>') + ' ' + C.price + '</span>' +
         '<div class="od">نسب الحظ: ' + odds(k) + '<br>+ عملات إضافية</div></div>'; };
     const CATS = [['chest', 'الصناديق'], ['sandal', 'النعال'], ['trail', 'أثر الرمية'], ['thobe', 'الدشاديش'], ['acc', 'إكسسوارات']];
     this._shopCat = 'chest';
-    this._modal('<div class="mhead"><h2>المتجر</h2><div class="coinp"><i></i>' + P.coins.toLocaleString('en-US') + ' · 💎 ' + P.gems + '</div></div>' +
+    this._modal('<div class="mhead"><h2>المتجر</h2><div class="coinp"><i></i>' + P.coins.toLocaleString('en-US') + ' · ' + '<img class="gi" alt="" src="ui/gem.png">' + P.gems + '</div></div>' +
       '<div class="mtabs">' + CATS.map(([k, t]) => '<button data-cat="' + k + '"' + (k === 'chest' ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       '<div class="chests">' + ck('wood') + ck('royal') + '</div>' +
       '<p class="mnote">كل صندوق يعطيك غرض ما عندك (ما يتكرر) + عملات. إذا خلصت أغراض الندرة تاخذ عملات بدالها. الجواهر تنكسب من هدية اليوم ومن كل مستوى جديد (+5). كل الأغراض شكلية بس.</p>' +
