@@ -294,8 +294,8 @@ class MenuController {
     else if (a === 'settings') this.openSettings();
     else if (a === 'chars') this.openChars();
     else if (a === 'board') this.openRecords('me');
-    else if (a === 'shop') this.openShop('sandal');
-    else if (a === 'soon') this.openShop('sandal', true);
+    else if (a === 'shop') this.openShop('chest');
+    else if (a === 'soon') this.openShop('chest');
     else if (a === 'mode-' || a === 'mode+') this._modeStep(a === 'mode+' ? -1 : 1);
     else if (a === 'char') this.openChars();
     else if (a === 'rename') { if (this.screen === 'main') this.openProfile(); else this.openName(); }
@@ -451,7 +451,8 @@ class MenuController {
   }
   // ---------- shop: real local coins only, no real-money purchases ----------
   openShop(cat, fromPlus) {
-    const CATS = [['sandal', 'النعال'], ['trail', 'أثر الرمية'], ['thobe', 'الدشاديش'], ['acc', 'إكسسوارات']];
+    if (cat === 'chest' && this.openChestShop) return this.openChestShop();
+    const CATS = [['chest', 'الصناديق'], ['sandal', 'النعال'], ['trail', 'أثر الرمية'], ['thobe', 'الدشاديش'], ['acc', 'إكسسوارات']];
     cat = cat || 'sandal'; this._shopCat = cat;
     const P = Profile.d, items = SHOP_ITEMS.filter(i => i.cat === cat);
     const card = it => { const own = Profile.owns(it.id), eq = P.equip[it.cat] === it.key;
@@ -540,7 +541,8 @@ class MenuController {
     document.body.classList.remove('mode-game'); document.body.classList.add('mode-menu');
     this._hideGame(); try { window.__srOrient && window.__srOrient('landscape'); } catch (e) { }
     this.closeModal(); this.go(screen || 'main', true); SR_AUDIO.music('menu');
-    if (this.pendingReward) { const r = this.pendingReward; this.pendingReward = null; setTimeout(() => { this.toast('+' + r.coins + ' عملة · +' + r.xp + ' XP'); this._sync(); }, 700); }
+    if (this.pendingReward) { const r = this.pendingReward; this.pendingReward = null; const L = [{ t: 'coins', v: r.coins }].concat(r.gems ? [{ t: 'gems', v: r.gems }] : []); if (this.flyTo) this._holdCounters(L);
+      setTimeout(() => { this.toast('+' + r.coins + ' عملة · +' + r.xp + ' XP'); if (this.flyTo) L.forEach((x, i) => setTimeout(() => this.flyTo(x.t, x.v), i * 300)); else this._sync(); }, 700); }
   }
   _hideGame() { const c = this.c; c.player.group.visible = false; c.marker.g.visible = false; c.bots.forEach(b => { b.a.group.visible = false; }); if (c.cel) c.cel.hide(); }
   go(name) {
@@ -548,14 +550,16 @@ class MenuController {
     Object.keys(this.secs).forEach(k => this.secs[k].classList.toggle('on', k === name));
     document.body.classList.toggle('scr-match', name === 'match');
     this._sync();
+    if (name === 'main' && this._giftButton) this._giftButton();
   }
   _sync() {
     const P = Profile.d, L = Profile.level(), m = this.el, f = n => n.toLocaleString('en-US');
     m.querySelectorAll('[data-v=name]').forEach(e => { e.textContent = P.name; });
     m.querySelectorAll('[data-v=lv]').forEach(e => { e.textContent = 'Lv.' + L.level; });
     m.querySelectorAll('[data-v=xpbar]').forEach(e => { e.style.width = 'calc((100% - var(--u)*4)*' + Math.max(0, Math.min(1, L.frac)) + ')'; });
-    m.querySelectorAll('[data-k=coins] span').forEach(e => { e.textContent = f(P.coins); });
-    m.querySelectorAll('[data-k=gems] span').forEach(e => { e.textContent = f(P.gems); });
+    const D = this._disp || {}, sh = k => Math.round(D[k] != null ? D[k] : P[k]);
+    m.querySelectorAll('[data-k=coins] span').forEach(e => { e.textContent = f(sh('coins')); });
+    m.querySelectorAll('[data-k=gems] span').forEach(e => { e.textContent = f(sh('gems')); });
     m.querySelectorAll('[data-v=players]').forEach(e => { e.textContent = P.players; });
     this._syncMode(false);
     const ob = m.querySelector('[data-v=obadge]'); if (ob && window.Social) { const k = Social.inc.length; ob.textContent = k || ''; ob.classList.toggle('on', k > 0); }

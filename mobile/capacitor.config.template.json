@@ -1,0 +1,16 @@
+{
+  "appId": "REPLACED-BY-configure.mjs",
+  "appName": "حرب النعال",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#1b0f08"
+  },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "overlaysWebView": true },
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 800, "backgroundColor": "#1b0f08", "showSpinner": false }
+  }
+}

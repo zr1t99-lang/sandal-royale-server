@@ -16,10 +16,10 @@ Tex.neonSymbols = function () {
   return canvasTex(256, 256, (g, w, h) => {
     g.lineCap = 'round'; g.lineJoin = 'round';
     const st = (fn) => { [[22, 'rgba(60,110,255,0.6)', 14], [8, 'rgba(120,160,255,0.9)', 9], [0, '#e8f0ff', 5]].forEach(a => { g.shadowBlur = a[0]; g.shadowColor = '#3a6bff'; g.strokeStyle = a[1]; g.lineWidth = a[2]; g.beginPath(); fn(); g.stroke(); }); g.shadowBlur = 0; };
-    st(() => { g.moveTo(64, 28); g.lineTo(98, 88); g.lineTo(30, 88); g.closePath(); });
-    st(() => { g.arc(192, 58, 34, 0, TAU); });
-    st(() => { g.moveTo(34, 168); g.lineTo(94, 228); g.moveTo(94, 168); g.lineTo(34, 228); });
-    st(() => { g.rect(162, 168, 60, 60); });
+    // neon sandal (side view, like the one under the logo): sole + arched strap. Replaces the old shape symbols.
+    g.translate(128, 136); g.rotate(-0.18); g.scale(0.86, 0.86);
+    st(() => { const L = 100, r = 17; g.moveTo(-L + r, -r); g.lineTo(L - r, -r); g.arc(L - r, 0, r, -Math.PI / 2, Math.PI / 2); g.lineTo(-L + r, r); g.arc(-L + r, 0, r, Math.PI / 2, Math.PI * 1.5); });
+    st(() => { for (let i = 0; i <= 48; i++) { const u = i / 48, x = 90 - 145 * u, y = -17 - 44 * Math.pow(Math.sin(Math.PI * u), 0.6); i ? g.lineTo(x, y) : g.moveTo(x, y); } });
   }, { aniso: 2 });
 };
 
@@ -65,7 +65,7 @@ function addTVWall(ctx) {
   ctx.cw.addBox('tv_cabinet', cx, Z0, 0.56, 6.5, 0.8);
   ctx.bake.ao.push({ x: cx - 0.2, z: Z0, w: 1.3, d: 6.9, blur: 0.3, a: 0.4 });
   ctx.bake.blue.push({ x: X - 1.0, z: Z0, rx: 2.2, rz: 4.2, a: 0.7 });
-  // soundbar, PS5 (white fins around a black core, blue light line), controller, small plant, neon symbols
+  // soundbar, PS5 (white fins around a black core, blue light line), controller, small plant, neon sandal sign
   B.add(MAT.blackMetal, roundedBox(0.14, 0.07, 1.0, 0.02, 2, 1), MX(cx, 0.795, Z0));
   const ps = new THREE.Group(); ps.position.set(cx - 0.02, 0.76 + 0.21, 1.75);
   const white = new THREE.MeshStandardMaterial({ color: 0xf6f7fa, roughness: 0.28 }), fin = roundedBox(0.26, 0.42, 0.034, 0.016, 3, 1);
