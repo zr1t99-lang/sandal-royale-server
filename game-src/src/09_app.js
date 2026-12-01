@@ -37,7 +37,7 @@ function App() {
     try {
       let vp = document.querySelector('meta[name=viewport]');
       if (!vp) { vp = document.createElement('meta'); vp.name = 'viewport'; document.head.appendChild(vp); }
-      vp.content = 'width=device-width,initial-scale=1,viewport-fit=cover';
+      vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
     } catch (e) { }
     const portraitMQ = window.matchMedia('(orientation: portrait) and (pointer: coarse)'), landMQ = window.matchMedia('(orientation: landscape) and (pointer: coarse)');
     const resize = () => {
