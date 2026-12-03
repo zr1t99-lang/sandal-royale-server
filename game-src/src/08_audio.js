@@ -174,6 +174,16 @@ const SR_AUDIO = {
     }
     this._sz.g.gain.setTargetAtTime(Math.max(0, level) * 0.12, this.ctx.currentTime, 0.08);
   },
+  // desert wind (level 0..1)
+  wind(level) {
+    if (!this.ctx || !this.on || (!level && !this._wd)) return;
+    if (!this._wd) {
+      const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = this._noise; s.loop = true; fl.type = 'bandpass'; fl.frequency.value = 520; fl.Q.value = 1.1; g.gain.value = 0;
+      s.connect(fl); fl.connect(g); g.connect(this.sfxBus); s.start(); this._wd = { g, fl };
+    }
+    const t = this.ctx.currentTime; this._wd.g.gain.setTargetAtTime(level * 0.5, t, 0.3); this._wd.fl.frequency.setTargetAtTime(420 + 220 * Math.sin(t * 1.7), t, 0.2);
+  },
   vibrate(ms) { try { if (Profile.d.settings.vibrate !== false && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
 };
 (function () {   // unlock on the first gesture (browser autoplay policy)

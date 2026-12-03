@@ -24,18 +24,9 @@ function unzip(file, out) {
 }
 // always unpack the zip that ships with this deploy (so a new game.zip replaces old files)
 if (fs.existsSync(path.join(__dirname, 'game.zip'))) { try { fs.rmSync(PUB, { recursive: true, force: true }); } catch (e) { } unzip(path.join(__dirname, 'game.zip'), PUB); }
-// the character is stored once (.glb) and served as the 4 base64 parts the game loads
-let parts = null;
-function getParts() {
-  if (parts) return parts;
-  const f = path.join(PUB, 'assets', 'sandal_character_v2.glb'); if (!fs.existsSync(f)) return (parts = []);
-  const s = fs.readFileSync(f).toString('base64'), n = 4; let q = Math.ceil(s.length / n); q += (4 - q % 4) % 4; parts = [];
-  for (let i = 0; i < n; i++) parts.push(Buffer.from(s.slice(i * q, (i + 1) * q)));
-  return parts;
-}
 const gz = new Map();   // gzip cache for text files
-const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
-const MODES = ['classic', 'hot', 'rain', 'gold'];
+const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
+const MODES = ['classic', 'hot', 'rain', 'gold'], MAPS = ['majlis', 'camp'];
 // MOVED_TO (set only on an old address): the home page forwards players to the new address and hands over the profile saved
 // on this site (progress, coins, friend code, friends), since a phone keeps saved data separately for every web address.
 const MOVED_TO = (process.env.MOVED_TO || '').replace(/\/+$/, '');
@@ -49,9 +40,7 @@ const rooms = new Map(), seats = new Map(); let nextId = 1;
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent((req.url || '/').split('?')[0]);
   let buf = null, type = 'text/plain', key = u;
-  const m = /^\/assets\/sandal_character\.b64\.(\d)\.txt$/.exec(u);
-  if (m) { buf = getParts()[+m[1]]; type = TYPES['.txt']; }
-  else if (u === '/health') { buf = Buffer.from('ok v' + VERSION + ' rooms=' + rooms.size + ' online=' + wss.clients.size); key = null; }
+  if (u === '/health') { buf = Buffer.from('ok v' + VERSION + ' rooms=' + rooms.size + ' online=' + wss.clients.size); key = null; }
   else if (u === '/stats') { buf = Buffer.from(JSON.stringify(stats())); type = TYPES['.json']; key = null; }
   else if (MOVED_TO && (u === '/' || u === '/index.html')) { buf = movedPage(); type = TYPES['.html']; key = null; }
   else {
@@ -75,7 +64,8 @@ const users = new Map(), keys = new Map(), freqs = new Map(), facks = new Map();
 const info = ws => ({ uid: ws.uid, name: ws.name, lv: ws.lv || 1 });
 const UID = /^[A-Z2-9]{6}$/;
 function statusOf(uid) { const w = users.get(uid); if (!w || w.readyState !== 1) return { uid, on: false }; const r = rooms.get(w.room); return { uid, on: true, name: w.name, lv: w.lv || 1, st: r ? (r.started ? 'match' : r.quick ? 'search' : r.players.size > 1 ? 'party' : 'lobby') : 'menu' }; }
-function meta(ws, m) { if (m.name) ws.name = String(m.name).replace(/[<>]/g, '').slice(0, 12) || ws.name; if (m.lv) ws.lv = Math.max(1, Math.min(999, m.lv | 0)); if (m.look && typeof m.look === 'object') ws.look = { thobe: String(m.look.thobe || 'white').slice(0, 12), acc: String(m.look.acc || 'none').slice(0, 12), sandal: String(m.look.sandal || 'classic').slice(0, 12), trail: String(m.look.trail || 'none').slice(0, 12) }; }
+function meta(ws, m) { if (m.name) ws.name = String(m.name).replace(/[<>]/g, '').slice(0, 12) || ws.name; if (m.lv) ws.lv = Math.max(1, Math.min(999, m.lv | 0)); if (m.look && typeof m.look === 'object') { const L = {}; LOOK_KEYS.forEach(([k, d]) => L[k] = String(m.look[k] || d).replace(/[^a-z0-9_]/gi, '').slice(0, 12)); ws.look = L; } }
+const LOOK_KEYS = [['char', 'boy'], ['thobe', 'white'], ['acc', 'none'], ['hat', 'none'], ['sandal', 'classic'], ['trail', 'none'], ['dance', 'hip'], ['emote', 'wave'], ['dodge', 'duck']];
 function stats() { const q = {}; MODES.forEach(m => q[m] = 0); for (const r of rooms.values()) if (r.quick && !r.started) q[r.mode] += r.players.size; return { online: wss.clients.size, playing: [...rooms.values()].filter(r => r.started).reduce((a, r) => a + r.players.size, 0), queue: q }; }
 function roomMsg(r) { return { t: 'room', code: r.quick ? '' : r.code, quick: r.quick, host: r.host, list: listOf(r), mode: r.mode, started: r.started, startsAt: r.startsAt ? r.startsAt - Date.now() : 0, online: wss.clients.size }; }
 function broadcast(r, o, except) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p !== except && p.readyState === 1) p.send(s); }
@@ -84,7 +74,7 @@ function pickHost(r) { if (!r.players.has(r.host)) { const live = [...r.players.
 function startRoom(r) {
   if (r.started || r.players.size < 2) return;
   clearTimeout(r.timer); r.timer = null; r.startsAt = 0; r.started = true; r.round = (r.round || 0) + 1;
-  pickHost(r); broadcast(r, { t: 'start', list: listOf(r).map(p => ({ id: p.id, name: p.name })), mode: r.mode, host: r.host, round: r.round });
+  pickHost(r); broadcast(r, { t: 'start', list: listOf(r).map(p => ({ id: p.id, name: p.name })), mode: r.mode, map: MAPS.includes(r.map) ? r.map : MAPS[Math.random() * MAPS.length | 0], host: r.host, round: r.round });
 }
 // quick rooms: start 8 s after the 2nd player arrives (or at once when full)
 function armQuick(r) {
@@ -168,7 +158,7 @@ wss.on('connection', ws => {
     } else if (m.t === 'mode') {
       const r = rooms.get(ws.room); if (r && !r.quick && r.host === ws.id && !r.started) { r.mode = mode; sync(r); }
     } else if (m.t === 'start') {
-      const r = rooms.get(ws.room); if (r && !r.quick && r.host === ws.id) { if (r.players.size < 2) return send(ws, { t: 'error', msg: 'بانتظار لاعب ثاني' }); startRoom(r); }
+      const r = rooms.get(ws.room); if (r && !r.quick && r.host === ws.id) { if (r.players.size < 2) return send(ws, { t: 'error', msg: 'بانتظار لاعب ثاني' }); r.map = String(m.map || ''); startRoom(r); }
     } else if (m.t === 'lobby') {           // match finished: private room goes back to its lobby
       const r = rooms.get(ws.room); if (!r) return; if (r.quick) { leave(ws); return; } if (r.started) { r.started = false; for (const p of r.players.values()) p.ready = false; } sync(r);
     } else if (m.t === 'relay') {

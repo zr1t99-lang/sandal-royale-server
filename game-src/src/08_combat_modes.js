@@ -18,7 +18,7 @@ const DIFF = {
 const diff = () => DIFF[(window.Profile && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
 
 const MODE_INFO = {
-  classic: { name: 'الدوانية', desc: 'ارم النعال وتفادَ الضربات!', s1: ['heart', 'القلوب', '3'], goal: 'آخر لاعب يبقى', icon: '🩴' },
+  classic: { name: 'حرب النعال', desc: 'ارم النعال وتفادَ الضربات!', s1: ['heart', 'القلوب', '3'], goal: 'آخر لاعب يبقى', icon: '🩴' },
   hot: { name: 'النعال الحار', desc: 'ارمه قبل لا ينفجر فيك!', s1: ['clock', 'المؤقت', '12 ث'], goal: 'آخر لاعب يبقى', icon: '🔥' },
   rain: { name: 'مطر النعال', desc: 'شرد من النعال الطايحة!', s1: ['heart', 'القلوب', '3'], goal: 'آخر لاعب يبقى', icon: '☔' },
   gold: { name: 'النعال الذهبي', desc: 'اجمع الذهب وانعل خصومك!', s1: ['clock', 'المدة', '1:15'], goal: 'أعلى نقاط', icon: '👑' }
@@ -81,7 +81,7 @@ class ModeHot extends ModeBase {
   onProjHit(f, p) {
     if (f.protT > 0 || f === this.holder) return false;                 // protected (just passed it on): the sandal flies through
     const from = this.holder; FX.impact({ x: f.pos.x, y: 1.2, z: f.pos.z }, true); SR_AUDIO.sfx('hit', f.pos);
-    f.char.playSequence([{ key: 'hit', t0: 0, t1: 1.0, rate: 1.7 }]); f.invuln = 0.3;
+    f.char.playSequence(hitLight(true).map(s => Object.assign(s, { rate: 2 }))); f.invuln = 0.3;
     if (from) from.stats.hits++;
     this.c.ui.feed('🩴 ' + this.c._nm(from) + ' عطى النعال الحار لـ ' + this.c._nm(f));
     if (f === this.c.me) { FX.shake(0.07, 0.25); SR_AUDIO.vibrate(70); }
@@ -92,7 +92,7 @@ class ModeHot extends ModeBase {
   onNet(f, d) {
     const c = this.c;
     if (d.k === 'hh') { const t = c.byId(d.f); if (!t) return; const prev = this.holder; this.fuse = d.fuse; this.pauseT = 0;
-      if (d.p) { const from = c.byId(d.by) || prev; if (from) from.stats.hits++; c.ui.feed('🩴 ' + c._nm(from) + ' عطى النعال الحار لـ ' + c._nm(t)); FX.impact({ x: t.pos.x, y: 1.2, z: t.pos.z }, true); SR_AUDIO.sfx('hit', t.pos); t.char.playSequence([{ key: 'hit', t0: 0, t1: 1.0, rate: 1.7 }]); }
+      if (d.p) { const from = c.byId(d.by) || prev; if (from) from.stats.hits++; c.ui.feed('🩴 ' + c._nm(from) + ' عطى النعال الحار لـ ' + c._nm(t)); FX.impact({ x: t.pos.x, y: 1.2, z: t.pos.z }, true); SR_AUDIO.sfx('hit', t.pos); t.char.playSequence(hitLight(true).map(s => Object.assign(s, { rate: 2 }))); }
       else c.ui.feed('🔥 النعال الحار عند ' + c._nm(t));
       this.give(t, !!d.p, true); }
     else if (d.k === 'hx') { const t = c.byId(d.f); if (t && !t.dead) { if (this.holder !== t) { this.holder = t; } this._explode(t, true); } }
@@ -339,7 +339,7 @@ class ModeGold extends ModeBase {
     if (c.net) c.net.send({ k: 'gd', f: c.fid(f), s: f.score, n });
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = 1.6 + Math.random() * 1.4; this._spawn(false, { x: f.pos.x, z: f.pos.z }, { x: Math.cos(a) * sp, z: Math.sin(a) * sp }); }
   }
-  _hitFx(f) { FX.impact({ x: f.pos.x, y: 1.2, z: f.pos.z }); SR_AUDIO.sfx('hit', f.pos); f.char.playSequence([{ key: 'hit', t0: 0, t1: 1.2, rate: 1.5 }]); f.invuln = 1.5; this.c._dropHeld(f); f.char.dodgeT = -1; f.char.dodgeAmt = 0; }
+  _hitFx(f) { FX.impact({ x: f.pos.x, y: 1.2, z: f.pos.z }); SR_AUDIO.sfx('hit', f.pos); f.char.playSequence(hitLight()); f.invuln = 1.5; this.c._dropHeld(f); f.char.dodgeT = -1; f.char.dodgeAmt = 0; }
   // a remote player reported being hit on their own screen
   netHit(f, by) { if (by) by.stats.hits++; this._hitFx(f); if (this.c.isHost()) this._drop(f); }
   onNet(f, d) {

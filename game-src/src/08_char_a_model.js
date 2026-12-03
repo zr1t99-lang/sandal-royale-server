@@ -1,4 +1,4 @@
-/* ===== 08a KuwaitiBoy: reusable chibi character (model + rig). Animation lives in 08b. =====
+/* ===== 08a GulfBoy: reusable chibi character (model + rig). Animation lives in 08b. =====
    Procedural stand-in built to match the approved sheet (big head, brown eyes, thick brows, curved moustache,
    rosy cheeks, black wavy hair, white ghutra + black agal, white dishdasha, brown sandals).
    It is NOT a sculpted asset; a hand-modelled GLB would replace `_build()` and keep the same rig names.
@@ -31,11 +31,11 @@ function onHead(azDeg, elDeg, r) {
   return new THREE.Vector3(r * Math.cos(e) * Math.sin(a), r * Math.sin(e), r * Math.cos(e) * Math.cos(a));
 }
 
-class KuwaitiBoy {
+class GulfBoy {
   static mats() {
-    if (KuwaitiBoy._m) return KuwaitiBoy._m;
+    if (GulfBoy._m) return GulfBoy._m;
     const cloth = Tex.cloth();
-    const M = (KuwaitiBoy._m = {
+    const M = (GulfBoy._m = {
       skin: new THREE.MeshStandardMaterial({ color: 0xf2bf96, roughness: 0.5, emissive: 0x5a3320 }),
       skinDark: new THREE.MeshStandardMaterial({ color: 0xe6a47e, roughness: 0.5, emissive: 0x4a2a18 }),
       cheek: new THREE.MeshStandardMaterial({ color: 0xf08f78, roughness: 0.6, transparent: true, opacity: 0.85 }),
@@ -58,7 +58,7 @@ class KuwaitiBoy {
 
   constructor(opts) {
     this.opts = opts || {};
-    this.root = new THREE.Group(); this.root.name = 'KuwaitiBoy';
+    this.root = new THREE.Group(); this.root.name = 'GulfBoy';
     this.rig = {};
     this.state = { t: 0, phase: 0, move: 0, runB: 0, lastV: 0, accel: 0, blinkT: -1, nextBlink: 2 + Math.random() * 2,
       brow: 0.12, mouth: 0.2, gx: 0, gz: 0, gy: 0, gxv: 0, gzv: 0, gyv: 0, tL: 0, tR: 0 };
@@ -66,7 +66,7 @@ class KuwaitiBoy {
   }
 
   _build() {
-    const M = KuwaitiBoy.mats(), R = this.rig, mesh = (g, m) => new THREE.Mesh(g, m);
+    const M = GulfBoy.mats(), R = this.rig, mesh = (g, m) => new THREE.Mesh(g, m);
     const hips = new THREE.Group(); hips.position.y = HY; this.root.add(hips); R.hips = hips;
     const upper = new THREE.Group(); hips.add(upper); R.upper = upper;
 

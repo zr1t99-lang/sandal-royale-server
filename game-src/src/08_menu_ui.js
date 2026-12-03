@@ -1,6 +1,8 @@
 /* ===== 08g MenuController (image-based hybrid, LANDSCAPE 16:9) =====
    The four menu screens are the user's approved landscape artwork (art/L/main|game|room|loading.jpg, 1672x941), shown in a 16:9 box
-   (never stretched; letter-boxed by a blurred copy of the same picture on wider / taller screens).
+   (never stretched). On wider screens (most phones are ~19.5:9) the sides are filled by a 21:9 version of the same picture
+   (ui/wide/*_wide.jpg, 2196x941: the original in the middle, the room painted further out on both sides), so the menu fills the
+   whole screen; anything wider / taller than that falls back to a blurred copy.
    Static parts are pixels of the image; the live parts (name, level/XP, coins, gems, player count, round info, matchmaking slots, counter)
    were cleaned out of the image (inpaint / row-interpolation) and are drawn live on top.
    Buttons are transparent <button class="hit"> areas positioned in % of the 1672x941 artwork (table HITS). Unit --u = artwork width / 1672.
@@ -21,6 +23,8 @@ body.mode-menu .hud,body.mode-menu .hint,body.mode-menu .joy,body.mode-menu .vig
 .ms{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s;pointer-events:none}
 .ms.on{visibility:visible;opacity:1;transition-delay:0s;pointer-events:auto}
 .ms .fill{position:absolute;left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;filter:blur(26px) saturate(1.05);pointer-events:none;user-select:none}
+.ms .wide{position:absolute;top:calc(var(--st) + (var(--vh) - var(--ah))/2);height:var(--ah);width:calc(var(--ah)*2.33369);max-width:none;left:calc(var(--sl) + var(--vw)/2 - var(--ah)*1.166845);pointer-events:none;user-select:none;-webkit-user-drag:none}
+.ms.haswide .art>img.base{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 1.4%,#000 98.6%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 1.4%,#000 98.6%,transparent 100%)}
 .art{position:absolute;left:calc(var(--sl) + (var(--vw) - var(--aw))/2);top:calc(var(--st) + (var(--vh) - var(--ah))/2);width:var(--aw);height:var(--ah)}
 .art>img.base{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .hit{position:absolute;z-index:3;background:transparent;border-radius:calc(var(--u)*38);outline:none}
@@ -102,7 +106,8 @@ body.mode-menu .rotate-p{display:none!important}
   -webkit-text-stroke:calc(var(--u)*3) #3a1626;paint-order:stroke fill;text-shadow:0 calc(var(--u)*5) 0 #2a0e1c,0 calc(var(--u)*8) calc(var(--u)*10) rgba(0,0,0,.45)}
 .s-game.alt .gtbg,.s-game.alt .gtitle{display:flex}
 .mcimg{position:absolute;z-index:2;pointer-events:none;object-fit:cover;border-radius:calc(var(--u)*30);opacity:0;transition:opacity .25s}
-.s-game.alt .mcimg{opacity:1}
+.s-game .mcimg{opacity:1}
+.rhero{position:absolute;z-index:2;pointer-events:none}
 .mdots{position:absolute;z-index:2;display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*20);pointer-events:none}
 .mdots i{width:calc(var(--u)*19);height:calc(var(--u)*19);border-radius:50%;background:rgba(255,255,255,.32);box-shadow:inset 0 calc(var(--u)*2) calc(var(--u)*2) rgba(0,0,0,.25)}
 .mdots i.on{background:radial-gradient(circle at 35% 30%,#fff7c8,#ffd34a 60%,#e09a1a);box-shadow:0 0 calc(var(--u)*8) rgba(255,210,80,.8)}
@@ -213,7 +218,7 @@ const HITS = [
   ['game', 'back', 36, 32, 158, 150, 'رجوع'], ['game', 'soon', 1566, 26, 1636, 100, 'إضافة عملات'], ['game', 'soon', 1566, 106, 1636, 180, 'إضافة جواهر'],
   ['game', 'mode-', 92, 528, 160, 628, 'الطور السابق'], ['game', 'mode+', 828, 528, 892, 628, 'الطور التالي'], ['game', 'gstart', 936, 700, 1506, 846, 'ابدأ اللعب'],
   ['room', 'back', 36, 24, 154, 140, 'رجوع'], ['room', 'soon', 1578, 14, 1650, 92, 'إضافة عملات'], ['room', 'soon', 1578, 98, 1650, 176, 'إضافة جواهر'],
-  ['room', 'rename', 262, 806, 578, 892, 'تعديل الاسم'], ['room', 'char', 128, 505, 232, 608, 'الشخصية السابقة'], ['room', 'char', 560, 505, 664, 608, 'الشخصية التالية'],
+  ['room', 'char', 290, 260, 540, 760, 'غيّر شكلك'], ['room', 'rename', 262, 806, 578, 892, 'تعديل الاسم'], ['room', 'char-', 128, 505, 232, 608, 'الشخصية السابقة'], ['room', 'char+', 560, 505, 664, 608, 'الشخصية التالية'],
   ['room', 'step-', 726, 512, 796, 592, 'أقل'], ['room', 'step+', 902, 512, 972, 592, 'أكثر'], ['room', 'rstart', 750, 680, 1462, 862, 'ابدأ المباراة']
 ];
 
@@ -234,10 +239,11 @@ class MenuController {
     const css = document.createElement('style'); css.textContent = MENU_CSS; document.head.appendChild(css);
     const root = document.getElementById('root');
     const m = this.el = document.createElement('div'); m.id = 'menu2';
-    const IMG = { main: 'art/L/main.jpg', game: 'art/L/game.jpg', room: 'art/L/room.jpg', match: 'art/L/loading.jpg' };
+    const IMG = { main: 'art/L/main.jpg?v=2', game: 'art/L/game.jpg?v=2', room: 'art/L/room.jpg?v=2', match: 'art/L/loading.jpg?v=2' };
+    const WIDE = { main: 'ui/wide/main_wide.jpg?v=2', game: 'ui/wide/game_wide.jpg?v=2', room: 'ui/wide/room_wide.jpg?v=2', match: 'ui/wide/loading_wide.jpg?v=2' };
     const hits = s => HITS.filter(h => h[0] === s).map(h => '<button class="hit" data-act="' + h[1] + '" aria-label="' + h[6] + '" style="' + PX(h[2], h[3], h[4], h[5]) + '"></button>').join('');
     const num = (k, cx, cy, w) => '<div class="tx num" data-k="' + k + '" style="' + PX(cx - w, cy - 28, cx, cy + 28) + '"><span></span></div>';
-    const wrap = (s, inner) => '<section class="ms s-' + s + '" data-s="' + s + '"><img class="fill" alt="" src="' + IMG[s] + '"><div class="art"><img class="base" alt="" draggable="false" src="' + IMG[s] + '">' + inner + hits(s) + '</div></section>';
+    const wrap = (s, inner) => '<section class="ms s-' + s + '" data-s="' + s + '"><img class="fill" alt="" src="' + IMG[s] + '"><img class="wide" alt="" draggable="false" data-wide="' + WIDE[s] + '"><div class="art"><img class="base" alt="" draggable="false" src="' + IMG[s] + '">' + inner + hits(s) + '</div></section>';
     const ico = (cx, cy, s) => '<div class="ico" style="' + PC(cx, cy, s, s) + '">' + HEART_SVG + '</div>';
     const tx = (cls, cx, cy, w, h, html, extra) => '<div class="tx ' + cls + '" style="' + PC(cx, cy, w, h) + (extra || '') + '">' + html + '</div>';
     const heart = (cx, cy, z) => ico(cx, cy, z);
@@ -260,6 +266,8 @@ class MenuController {
         tx('t-v2', 1432, 634, 190, 50, '<span data-v="goal" style="font-size:calc(var(--u)*27)">آخر لاعب يبقى</span>')) +
       wrap('room',
         num('coins', 1550, 52, 130) + num('gems', 1550, 134, 130) +
+        '<canvas class="rhero" style="' + PX(205, 215, 625, 815) + '"></canvas>' +
+        '<button class="mapc" data-act="map" aria-label="غيّر الخريطة" style="' + PX(1252, 200, 1650, 312) + '"></button>' +
         tx('t-name', 405, 848, 140, 54, '<span data-v="name"></span>') +
         tx('t-n', 853, 552, 70, 54, '<span data-v="players"></span>') +
         '<div class="ico" data-v="s1i" style="' + PC(1128, 436, 54, 54) + '">' + HEART_SVG + '</div>' + tx('t-l', 1128, 486, 150, 34, '<span data-v="s1l">القلوب</span>') + tx('t-n', 1128, 552, 160, 54, '<span data-v="s1v">3</span>') +
@@ -273,6 +281,9 @@ class MenuController {
         '<button class="pill" data-act="cancel" style="' + PX(40, 868, 200, 918) + '">إلغاء</button>') +
       '<div class="mmodal"><div class="mcard panel"></div></div><div class="mtoast"></div><div id="mfade"></div>';
     root.appendChild(m);
+    // wide side art: only downloaded on screens wider than 16:9 (and only once)
+    const wideOn = () => { if (innerWidth / Math.max(1, innerHeight) < 1.8) return; m.querySelectorAll('img.wide[data-wide]').forEach(im => { im.onload = () => im.parentNode.classList.add('haswide'); im.src = im.dataset.wide; im.removeAttribute('data-wide'); }); };
+    wideOn(); addEventListener('resize', wideOn); addEventListener('orientationchange', () => setTimeout(wideOn, 300));
     const rp = document.createElement('div'); rp.className = 'rotate-p';
     rp.innerHTML = '<div class="ph"></div><div class="t">أدر هاتفك</div><div class="s">Rotate to portrait</div><div class="s">القائمة تُعرض بالوضع العمودي</div>';
     document.body.appendChild(rp);
@@ -294,10 +305,12 @@ class MenuController {
     else if (a === 'settings') this.openSettings();
     else if (a === 'chars') this.openChars();
     else if (a === 'board') this.openRecords('me');
-    else if (a === 'shop') this.openShop('chest');
+    else if (a === 'shop') this.openShop();
     else if (a === 'soon') this.openShop('chest');
     else if (a === 'mode-' || a === 'mode+') this._modeStep(a === 'mode+' ? -1 : 1);
+    else if (a === 'map') { const d = Profile.d; d.map = MAP_ORDER[(MAP_ORDER.indexOf(d.map) + 1) % MAP_ORDER.length]; Profile.save(); this._mapCard(); }
     else if (a === 'char') this.openChars();
+    else if (a === 'char-' || a === 'char+') this._charStep(a === 'char+' ? 1 : -1);
     else if (a === 'rename') { if (this.screen === 'main') this.openProfile(); else this.openName(); }
     else if (a === 'step-' || a === 'step+') this._step(a === 'step+' ? 1 : -1);
     else if (a === 'close') this.closeModal();
@@ -409,9 +422,9 @@ class MenuController {
     Profile.d.mode = MODE_ORDER[(i + d + n) % n]; Profile.save(); this._syncMode(true);
   }
   _syncMode(anim) {
-    const id = Profile.d.mode, I = MODE_INFO[id], g = this.secs.game, alt = id !== 'classic';
+    const id = Profile.d.mode, I = MODE_INFO[id], g = this.secs.game, alt = true;      // the painted title is the classic one only: always cover it with the mode's own name
     g.classList.toggle('alt', alt);
-    const img = g.querySelector('.mcimg'); if (alt) img.src = 'art/L/mode_' + id + '.jpg';
+    const img = g.querySelector('.mcimg'); img.src = 'art/L/mode_' + id + '.jpg?v=3';
     const t = g.querySelector('[data-v=mtitle]'); t.textContent = I.name; t.style.fontSize = 'calc(var(--u)*' + (I.name.length > 11 ? 50 : I.name.length > 8 ? 58 : 66) + ')';
     g.querySelector('.mdots').innerHTML = MODE_ORDER.map(k => '<i class="' + (k === id ? 'on' : '') + '"></i>').join('');
     const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -422,69 +435,10 @@ class MenuController {
     this.el.querySelectorAll('[data-v=goal]').forEach(e => e.textContent = I.goal);
     if (anim) ['.mcimg', '.gtitle', '[data-v=mdesc]'].forEach(q => { const e = g.querySelector(q); if (!e) return; e.classList.remove('flipin'); void e.offsetWidth; e.classList.add('flipin'); });
   }
-  // ---------- icons for shop / wardrobe items (drawn, so every item has a real preview) ----------
-  _icon(it) {
-    const k = it.cat + ':' + it.key; this._ic = this._ic || {}; if (this._ic[k]) return this._ic[k];
-    const c = document.createElement('canvas'); c.width = 128; c.height = 96; const x = c.getContext('2d'), hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
-    const sandal = (skin, cx, cy, s) => { const S = SANDAL_SKINS[skin] || SANDAL_SKINS.classic; x.save(); x.translate(cx, cy); x.rotate(-0.5); x.scale(s, s);
-      x.fillStyle = hex(S[0]); x.beginPath(); x.ellipse(0, 0, 18, 42, 0, 0, 7); x.fill(); x.fillStyle = hex(S[1]); x.beginPath(); x.ellipse(0, 1, 13.5, 37, 0, 0, 7); x.fill();
-      if (skin === 'kuwait') { x.fillStyle = '#111'; x.fillRect(-13, 20, 26, 12); }
-      x.strokeStyle = hex(S[2]); x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.arc(0, -8, 15, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); x.restore(); };
-    if (it.cat === 'sandal') sandal(it.key, 64, 48, 1);
-    else if (it.cat === 'trail') {
-      const cols = (TRAILS[it.key] || [[0.6, 0.6, 0.6]]).map(c => 'rgb(' + c.map(v => (v * 255) | 0).join(',') + ')');
-      if (it.key !== 'none') for (let i = 0; i < 14; i++) { x.fillStyle = cols[i % cols.length]; x.globalAlpha = 0.25 + i / 18; x.beginPath(); x.arc(10 + i * 5.5, 70 - i * 2.6, 3 + i * 0.35, 0, 7); x.fill(); }
-      x.globalAlpha = 1; sandal('classic', 100, 30, 0.55);
-    } else if (it.cat === 'thobe') {
-      const t = THOBE_TINT[it.key] || [0.96, 0.96, 0.97]; x.fillStyle = 'rgb(' + t.map(v => Math.min(255, (v * 0.85 + 0.12) * 255) | 0).join(',') + ')';
-      x.strokeStyle = 'rgba(40,20,40,.55)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(52, 8); x.lineTo(76, 8); x.lineTo(104, 26); x.lineTo(96, 40); x.lineTo(84, 34); x.lineTo(88, 90); x.lineTo(40, 90); x.lineTo(44, 34); x.lineTo(32, 40); x.lineTo(24, 26); x.closePath(); x.fill(); x.stroke();
-      x.beginPath(); x.moveTo(64, 10); x.lineTo(64, 40); x.stroke();
-    } else if (it.cat === 'acc') {
-      if (it.key === 'shades') { x.fillStyle = '#121218'; x.strokeStyle = '#000'; x.lineWidth = 4; [42, 86].forEach(cx => { x.beginPath(); x.ellipse(cx, 50, 19, 14, 0, 0, 7); x.fill(); x.stroke(); }); x.beginPath(); x.moveTo(60, 46); x.quadraticCurveTo(64, 40, 68, 46); x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; [36, 80].forEach(cx => { x.beginPath(); x.ellipse(cx, 45, 6, 3, -0.4, 0, 7); x.fill(); }); }
-      else { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 4; x.beginPath(); x.arc(64, 48, 22, 0, 7); x.moveTo(48, 64); x.lineTo(80, 32); x.stroke(); }
-    }
-    return (this._ic[k] = c.toDataURL());
-  }
   _lookChanged() {                      // re-dress the menu hero + regenerate the portraits (avatars, wardrobe preview)
     const ms = this.ms; if (ms.hero) { Cosmetics.applyLook(ms.hero.char, Profile.d.equip); ms.art = null; this.art = null; }
     Cosmetics.applyLook(this.c.me.char, Profile.d.equip);
   }
-  // ---------- shop: real local coins only, no real-money purchases ----------
-  openShop(cat, fromPlus) {
-    if (cat === 'chest' && this.openChestShop) return this.openChestShop();
-    const CATS = [['chest', 'الصناديق'], ['sandal', 'النعال'], ['trail', 'أثر الرمية'], ['thobe', 'الدشاديش'], ['acc', 'إكسسوارات']];
-    cat = cat || 'sandal'; this._shopCat = cat;
-    const P = Profile.d, items = SHOP_ITEMS.filter(i => i.cat === cat);
-    const card = it => { const own = Profile.owns(it.id), eq = P.equip[it.cat] === it.key;
-      return '<div class="si' + (own ? ' own' : '') + (eq ? ' eq' : '') + '" data-item="' + it.id + '"><img alt="" src="' + this._icon(it) + '"><b>' + it.name + '</b>' +
-        (eq ? '<span class="st">✔ مُجهّز</span>' : own ? '<span class="st">مملوك · اضغط للتجهيز</span>' : '<span class="pr' + (P.coins < it.price ? ' no' : '') + '"><i class="coin"></i>' + it.price + '</span>') + '</div>'; };
-    this._modal('<div class="mhead"><h2>المتجر</h2><div class="coinp"><i></i>' + P.coins.toLocaleString('en-US') + '</div></div>' +
-      '<div class="mtabs">' + CATS.map(([k, t]) => '<button data-cat="' + k + '"' + (k === cat ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
-      '<div class="sgrid">' + items.map(card).join('') + '</div>' +
-      '<p class="mnote">' + (fromPlus ? 'العملات تنكسب من المباريات والتحديات اليومية والإنجازات. ' : '') + 'كل الأغراض شكلية فقط وما تعطي أي أفضلية باللعب. لا يوجد شراء بفلوس حقيقية.</p>' +
-      '<button class="gold sm" data-act="close">رجوع</button>', true);
-    const c = this.mcard;
-    c.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { SR_AUDIO.sfx('click'); this.openShop(b.dataset.cat); }));
-    c.querySelectorAll('[data-item]').forEach(el => el.addEventListener('click', () => {
-      const it = SHOP_ITEMS.find(x => x.id === el.dataset.item);
-      if (Profile.owns(it.id)) { Profile.equip(it); SR_AUDIO.sfx('click'); this._lookChanged(); this.openShop(cat); return; }
-      const r = Profile.buy(it.id);
-      if (r.ok) { SR_AUDIO.sfx('coin'); this.toast('تم الشراء: ' + it.name); (r.news || []).forEach((n, i) => setTimeout(() => this.toast(n), 1800 * (i + 1))); this._lookChanged(); this._sync(); this.openShop(cat); }
-      else { SR_AUDIO.sfx('back'); this.toast('تحتاج ' + r.need + ' عملة زيادة — العب واكسب!'); }
-    }));
-  }
-  // ---------- wardrobe (الشخصيات): live 3D portrait + owned looks ----------
-  openChars() {
-    const P = Profile.d, a = this.ms.art, CATS = [['thobe', 'الدشداشة'], ['acc', 'إكسسوار'], ['sandal', 'النعال'], ['trail', 'الأثر']];
-    const own = SHOP_ITEMS.filter(i => Profile.owns(i.id));
-    this._modal('<h2>الشخصية</h2><div class="wrow"><div class="wpic">' + (a ? '<img alt="" src="' + a.body + '">' : '<p>جاري التجهيز…</p>') + '</div><div class="wside">' +
-      '<p style="margin-top:0">شاب الدوانية · <b>' + this._esc(P.name) + '</b></p>' +
-      CATS.map(([k, t]) => '<div class="mrow"><label>' + t + '</label><div class="seg">' + own.filter(i => i.cat === k).map(i => '<button data-eq="' + i.id + '"' + (P.equip[k] === i.key ? ' class="on"' : '') + '>' + i.name.replace(/^(دشداشة|نعال|النعال) /, '') + '</button>').join('') + '</div></div>').join('') +
-      '</div></div><p class="mnote">شخصيات وحركات رقص جديدة تحتاج موديلات GLB إضافية (قريبًا). الأشكال الحالية تنشرى من المتجر.</p>' +
-      '<div class="mbtns"><button class="gold sm" data-act="shop">المتجر</button><button class="gold sm" data-act="close">تم</button></div>', true);
-    this.mcard.querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => { const it = SHOP_ITEMS.find(x => x.id === b.dataset.eq); Profile.equip(it); SR_AUDIO.sfx('click'); this._lookChanged(); this._waitArt(() => this.openChars()); this.openChars(); }));
-  }
-  _waitArt(fn) { clearInterval(this._wa); let n = 0; this._wa = setInterval(() => { if (this.ms.art || ++n > 60) { clearInterval(this._wa); if (this.modal.classList.contains('on')) fn(); } }, 100); }
   // ---------- records (الترتيب): local only, clearly labelled — no fake online leaderboard ----------
   openRecords(tab) {
     const P = Profile.d, S = P.stats, L = Profile.level(), TABS = [['me', 'سجلّي'], ['daily', 'تحديات اليوم'], ['ach', 'الإنجازات']];
@@ -552,7 +506,7 @@ class MenuController {
     this._sync();
     if (name === 'main' && this._giftButton) this._giftButton();
   }
-  _sync() {
+  _sync() { this._mapCard();
     const P = Profile.d, L = Profile.level(), m = this.el, f = n => n.toLocaleString('en-US');
     m.querySelectorAll('[data-v=name]').forEach(e => { e.textContent = P.name; });
     m.querySelectorAll('[data-v=lv]').forEach(e => { e.textContent = 'Lv.' + L.level; });
@@ -565,9 +519,10 @@ class MenuController {
     const ob = m.querySelector('[data-v=obadge]'); if (ob && window.Social) { const k = Social.inc.length; ob.textContent = k || ''; ob.classList.toggle('on', k > 0); }
   }
   // ---------- matchmaking (local testing mode: real bots, no fake online players) ----------
+  _mapCard() { const b = this.el.querySelector('.mapc'), m = MAP_INFO[Profile.d.map] || MAP_INFO.random; if (!b) return; b.innerHTML = '<i' + (m.pic ? ' style="background-image:url(' + m.pic + ')"' : ' class="rnd"') + '>' + (m.pic ? '' : '؟') + '</i><span><small>الخريطة</small><b>' + m.name + '</b></span><em>‹</em>'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   _lockLand(on) { try { window.__srOrient && window.__srOrient(on ? 'landscape' : 'portrait'); } catch (e) { } }
   startMatchmaking() {
-    const n = Profile.d.players, bots = n - 1; this._clearTimers();
+    const n = Profile.d.players, bots = n - 1; this._clearTimers(); this.c.nextMap = Maps.resolve(Profile.d.map); this.timers.push(setTimeout(() => Maps.ensure(this.c.nextMap), 700));      // the map is built behind the loading screen
     this._lockLand(true);
     this.go('match');
     const art = this.ms.art, cols = ['#e0565b', '#4aa3df', '#7bc15a', '#b27be0', '#f0a03a'];

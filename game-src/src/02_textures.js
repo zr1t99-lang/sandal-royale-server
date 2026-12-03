@@ -175,18 +175,6 @@ Tex.floor = function () {
   }, { repeat: [10, 8] });
 };
 
-// Kuwait flag: green / white / red with black trapezoid at the hoist
-Tex.flag = function () {
-  return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#007a3d'; g.fillRect(0, 0, w, h / 3);
-    g.fillStyle = '#f4f4f0'; g.fillRect(0, h / 3, w, h / 3);
-    g.fillStyle = '#ce1126'; g.fillRect(0, 2 * h / 3, w, h / 3);
-    g.fillStyle = '#101010'; g.beginPath();
-    g.moveTo(0, 0); g.lineTo(h * 0.5, h / 3); g.lineTo(h * 0.5, 2 * h / 3); g.lineTo(0, h); g.closePath(); g.fill();
-    for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.04 + (i % 2) * 0.05) + ')'; g.fillRect(i * w / 12, 0, w / 24, h); }
-  });
-};
-
 // stylized framed pictures (sepia dhow, old skyline) -- placeholders for real art
 Tex.dhow = function () {
   return canvasTex(256, 320, (g, w, h) => {

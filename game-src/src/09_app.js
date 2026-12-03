@@ -52,10 +52,10 @@ function App() {
     // build after the loader has painted
     const buildTimer = setTimeout(() => {
       try {
-        const world = buildWorld(scene);
+        const room = new THREE.Group(); scene.add(room); scene.background = new THREE.Color(0x160a1c); const world = buildWorld(room); Maps.init(scene, room, world);
         try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromCubemap(world.envCube).texture; pm.dispose(); } catch (e) { console.warn('PMREM unavailable', e); }
         const player = new PlayerController(scene, world.spawn.x, world.spawn.z);
-        const rig = new ThirdPersonCamera(camera, world.cw);
+        const rig = new ThirdPersonCamera(camera, world.cw); player.combat.camYaw = () => rig.yaw;
         G.current = { renderer, scene, camera, world, player, rig };
         const mcx = new MenuController(player.combat, renderer, scene, world); try { Social.init(mcx, player.combat); } catch (e) { console.warn('social', e); }
         // test hook: advance the simulation without rendering (automated QA runs whole matches in seconds)

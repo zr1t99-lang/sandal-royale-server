@@ -5,11 +5,12 @@ import os, zipfile
 here = os.path.dirname(os.path.abspath(__file__)); zpath = os.path.join(here, '..', 'game.zip')
 old = zipfile.ZipFile(zpath); files = {n: old.read(n) for n in old.namelist()}; old.close()
 files['index.html'] = open(os.path.join(here, 'dist', 'index.html'), 'rb').read()
-for sub, prefix in (('vendor', 'vendor/'), ('pages', ''), ('ui', 'ui/')):
+for sub, prefix in (('vendor', 'vendor/'), ('pages', ''), ('ui', 'ui/'), ('assets', 'assets/'), ('art/L', 'art/L/')):
     base = os.path.join(here, sub)
     for root, _, names in os.walk(base):
         for f in names:
             full = os.path.join(root, f); files[prefix + os.path.relpath(full, base).replace(os.sep, '/')] = open(full, 'rb').read()
+files.pop('assets/sandal_character_v2.glb', None)      # replaced by assets/char_*_v1.glb
 with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
     for n in sorted(files):
         zi = zipfile.ZipInfo(n, date_time=(2026, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED; z.writestr(zi, files[n])
