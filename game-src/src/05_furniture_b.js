@@ -134,24 +134,24 @@ function addTrophyWall(ctx) {
   ctx.bake.warm.push({ x: fx, z: fz + 0.9, r: 1.0, a: 0.12 });
 }
 
-// back-wall art: pool-cue rack, Kuwait-Towers neon, framed dhow photo, flag
+// back-wall art: pool-cue rack, Gulf neon scene, framed dhow photo, Sadu wall hanging
 function addBackWallArt(ctx) {
   const B = ctx.batch, S = ctx.scene, z0 = ROOM.minZ;
   B.add(MAT.walnut, new THREE.BoxGeometry(0.34, 1.4, 0.035), MX(-4.5, 1.75, z0 + 0.018));
   B.add(MAT.blackMetal, new THREE.BoxGeometry(0.34, 0.04, 0.1), MX(-4.5, 1.2, z0 + 0.06)); B.add(MAT.blackMetal, new THREE.BoxGeometry(0.34, 0.04, 0.1), MX(-4.5, 2.3, z0 + 0.06));
   [-0.12, -0.04, 0.04, 0.12].forEach((o, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.013, 1.42, 8), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xc9a064 : 0xe0bf86, roughness: 0.4 })); c.position.set(-4.5 + o, 1.78, z0 + 0.085 + i * 0.002); c.scale.set(1.5, 1, 1.5); S.add(c); });
-  const neon = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: Tex.towersNeon(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const neon = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: Tex.gulfNeon(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   neon.position.set(-2.4, 2.0, z0 + 0.03); S.add(neon); addGlow(ctx, -2.4, 1.9, z0 + 0.3, 4.0, 0.16);
   // framed photo
   const fx = -0.3, fy = 2.0;
   B.add(MAT.walnut, new THREE.BoxGeometry(1.2, 1.5, 0.05), MX(fx, fy, z0 + 0.03));
   B.add(new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.8 }), new THREE.PlaneGeometry(1.08, 1.38), MX(fx, fy, z0 + 0.057));
   const ph = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.1), new THREE.MeshLambertMaterial({ map: Tex.dhowBW() })); ph.position.set(fx, fy, z0 + 0.06); S.add(ph);
-  // flag hanging from a thin pole
+  // Sadu weaving hanging from a thin pole
   const fg = new THREE.PlaneGeometry(1.8, 1.15, 24, 12), p = fg.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, Math.sin(x * 3.4 + y * 1.2) * 0.04 * (0.4 + (0.575 - y) * 0.8) + 0.02); }
   fg.computeVertexNormals();
-  const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: Tex.flag(), side: THREE.DoubleSide, roughness: 0.85 })); fm.position.set(1.9, 2.15, z0 + 0.09); S.add(fm);
+  const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: Tex.saduHang(), side: THREE.DoubleSide, roughness: 0.85 })); fm.position.set(1.9, 2.15, z0 + 0.09); S.add(fm);
   B.add(MAT.brass, new THREE.CylinderGeometry(0.015, 0.015, 1.95, 10), MX(1.9, 2.75, z0 + 0.09, 0, 0, Math.PI / 2));
   [-1, 1].forEach(s => B.add(MAT.brass, new THREE.SphereGeometry(0.03, 8, 6), MX(1.9 + s * 0.98, 2.75, z0 + 0.09)));
   wallWash(ctx, 1.9, 2.4, z0 + 0.05, 3.0, 2.2, 0);

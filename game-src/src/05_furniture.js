@@ -50,7 +50,7 @@ function addRoundTable(ctx, x, z, r, h) {
 
 function addPingPong(ctx, x, z, ry) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; ctx.scene.add(g);
-  const paint = new THREE.MeshStandardMaterial({ color: 0x13286a, roughness: 0.4 }), topM = new THREE.MeshStandardMaterial({ map: Tex.ppTop(), roughness: 0.28 });
+  const paint = new THREE.MeshStandardMaterial({ color: 0x2c1c78, roughness: 0.4 }), topM = new THREE.MeshStandardMaterial({ map: Tex.ppTop(), roughness: 0.28 });
   const top = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.03, 1.525), [paint, paint, topM, paint, paint, paint]); top.position.y = 0.76; g.add(top);
   const frame = (w, h, d, px, py, pz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.blackMetal); m.position.set(px, py, pz); g.add(m); };
   frame(2.5, 0.05, 0.05, 0, 0.715, 0.55); frame(2.5, 0.05, 0.05, 0, 0.715, -0.55);

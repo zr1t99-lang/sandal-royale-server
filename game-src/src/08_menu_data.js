@@ -2,30 +2,103 @@
    Everything here is real saved state (localStorage). Coins, gems and XP start at zero. Premium gems are never awarded automatically
    and nothing can be bought with real money. Rewards are granted once per completed match (Combat.finish -> Profile.finishMatch). */
 const SHOP_ITEMS = [
+  // characters
+  { id: 'char:boy', cat: 'char', key: 'boy', name: 'ولد الخليج', price: 0 },
+  { id: 'char:grandma', cat: 'char', key: 'grandma', name: 'أم الكل', price: 800 },
+  { id: 'char:girl', cat: 'char', key: 'girl', name: 'المشاغبة', price: 1000 },
+  { id: 'char:uncle', cat: 'char', key: 'uncle', name: 'أبو عضلات', price: 1200 },
   // sandal skins (the thrown sandal)
   { id: 'sandal:classic', cat: 'sandal', key: 'classic', name: 'النعال الكلاسيك', price: 0 },
   { id: 'sandal:black', cat: 'sandal', key: 'black', name: 'نعال أسود', price: 150 },
   { id: 'sandal:white', cat: 'sandal', key: 'white', name: 'زنوبة بيضا', price: 150 },
   { id: 'sandal:pink', cat: 'sandal', key: 'pink', name: 'نعال وردي', price: 250 },
   { id: 'sandal:camo', cat: 'sandal', key: 'camo', name: 'نعال عسكري', price: 300 },
-  { id: 'sandal:kuwait', cat: 'sandal', key: 'kuwait', name: 'نعال الكويت', price: 400 },
+  { id: 'sandal:sadu', cat: 'sandal', key: 'sadu', name: 'نعال سدو', price: 350 },
+  { id: 'sandal:kuwait', cat: 'sandal', key: 'kuwait', name: 'نعال الخليج', price: 400 },
+  { id: 'sandal:ice', cat: 'sandal', key: 'ice', name: 'نعال ثلجي', price: 450 },
+  { id: 'sandal:neon', cat: 'sandal', key: 'neon', name: 'نعال نيون', price: 600 },
   { id: 'sandal:royal', cat: 'sandal', key: 'royal', name: 'النعال الملكي', price: 900 },
   // throw trails
   { id: 'trail:none', cat: 'trail', key: 'none', name: 'بدون أثر', price: 0 },
   { id: 'trail:sparkle', cat: 'trail', key: 'sparkle', name: 'لمعة ذهبية', price: 300 },
   { id: 'trail:mint', cat: 'trail', key: 'mint', name: 'نسمة نعناع', price: 300 },
+  { id: 'trail:ice', cat: 'trail', key: 'ice', name: 'نفحة برد', price: 400 },
+  { id: 'trail:pink', cat: 'trail', key: 'pink', name: 'نجوم وردية', price: 400 },
   { id: 'trail:fire', cat: 'trail', key: 'fire', name: 'أثر ناري', price: 500 },
   { id: 'trail:rainbow', cat: 'trail', key: 'rainbow', name: 'قوس قزح', price: 700 },
+  { id: 'trail:royal', cat: 'trail', key: 'royal', name: 'الأثر الملكي', price: 850 },
   // dishdasha colours
   { id: 'thobe:white', cat: 'thobe', key: 'white', name: 'دشداشة بيضا', price: 0 },
   { id: 'thobe:beige', cat: 'thobe', key: 'beige', name: 'دشداشة بيج', price: 200 },
   { id: 'thobe:grey', cat: 'thobe', key: 'grey', name: 'دشداشة رصاصي', price: 250 },
   { id: 'thobe:sky', cat: 'thobe', key: 'sky', name: 'دشداشة سماوي', price: 250 },
   { id: 'thobe:brown', cat: 'thobe', key: 'brown', name: 'دشداشة قهوائي', price: 350 },
+  { id: 'thobe:mint', cat: 'thobe', key: 'mint', name: 'دشداشة نعناعي', price: 300 },
   { id: 'thobe:navy', cat: 'thobe', key: 'navy', name: 'دشداشة كحلي', price: 400 },
-  // accessories
-  { id: 'acc:none', cat: 'acc', key: 'none', name: 'بدون', price: 0 },
-  { id: 'acc:shades', cat: 'acc', key: 'shades', name: 'نظارة شمسية', price: 350 }
+  { id: 'thobe:maroon', cat: 'thobe', key: 'maroon', name: 'دشداشة عنابي', price: 400 },
+  { id: 'thobe:purple', cat: 'thobe', key: 'purple', name: 'دشداشة بنفسجي', price: 500 },
+  { id: 'thobe:black', cat: 'thobe', key: 'black', name: 'دشداشة أسود', price: 550 },
+  { id: 'thobe:gold', cat: 'thobe', key: 'gold', name: 'الدشداشة الذهبية', price: 900 },
+  // outfits of the other characters (char = whose outfit it is)
+  { id: 'thobe:g_base', cat: 'thobe', char: 'grandma', key: 'g_base', name: 'ثوب بنفسجي', price: 0 },
+  { id: 'thobe:g_green', cat: 'thobe', char: 'grandma', key: 'g_green', name: 'ثوب أخضر', price: 250 },
+  { id: 'thobe:g_teal', cat: 'thobe', char: 'grandma', key: 'g_teal', name: 'ثوب فيروزي', price: 300 },
+  { id: 'thobe:g_blue', cat: 'thobe', char: 'grandma', key: 'g_blue', name: 'ثوب أزرق', price: 300 },
+  { id: 'thobe:g_red', cat: 'thobe', char: 'grandma', key: 'g_red', name: 'ثوب أحمر', price: 400 },
+  { id: 'thobe:g_black', cat: 'thobe', char: 'grandma', key: 'g_black', name: 'ثوب أسود', price: 450 },
+  { id: 'thobe:g_gold', cat: 'thobe', char: 'grandma', key: 'g_gold', name: 'ثوب ذهبي', price: 800 },
+  { id: 'thobe:u_base', cat: 'thobe', char: 'uncle', key: 'u_base', name: 'وزار أزرق', price: 0 },
+  { id: 'thobe:u_red', cat: 'thobe', char: 'uncle', key: 'u_red', name: 'وزار أحمر', price: 250 },
+  { id: 'thobe:u_orange', cat: 'thobe', char: 'uncle', key: 'u_orange', name: 'وزار برتقالي', price: 300 },
+  { id: 'thobe:u_purple', cat: 'thobe', char: 'uncle', key: 'u_purple', name: 'وزار بنفسجي', price: 350 },
+  { id: 'thobe:u_pink', cat: 'thobe', char: 'uncle', key: 'u_pink', name: 'وزار وردي', price: 450 },
+  { id: 'thobe:u_black', cat: 'thobe', char: 'uncle', key: 'u_black', name: 'وزار أسود', price: 600 },
+  { id: 'thobe:k_base', cat: 'thobe', char: 'girl', key: 'k_base', name: 'أفرول أصفر', price: 0 },
+  { id: 'thobe:k_blue', cat: 'thobe', char: 'girl', key: 'k_blue', name: 'أفرول أزرق', price: 250 },
+  { id: 'thobe:k_pink', cat: 'thobe', char: 'girl', key: 'k_pink', name: 'أفرول وردي', price: 300 },
+  { id: 'thobe:k_green', cat: 'thobe', char: 'girl', key: 'k_green', name: 'أفرول أخضر', price: 300 },
+  { id: 'thobe:k_purple', cat: 'thobe', char: 'girl', key: 'k_purple', name: 'أفرول بنفسجي', price: 400 },
+  { id: 'thobe:k_red', cat: 'thobe', char: 'girl', key: 'k_red', name: 'أفرول أحمر', price: 500 },
+  // glasses
+  { id: 'acc:none', cat: 'acc', key: 'none', name: 'بدون نظارة', price: 0 },
+  { id: 'acc:shades', cat: 'acc', key: 'shades', name: 'نظارة شمسية', price: 350 },
+  { id: 'acc:cinema', cat: 'acc', key: 'cinema', name: 'نظارة سينما', price: 250 },
+  { id: 'acc:heart', cat: 'acc', key: 'heart', name: 'نظارة قلوب', price: 400 },
+  { id: 'acc:star', cat: 'acc', key: 'star', name: 'نظارة نجوم', price: 450 },
+  { id: 'acc:gold', cat: 'acc', key: 'gold', name: 'نظارة ذهبية', price: 550 },
+  { id: 'acc:ski', cat: 'acc', key: 'ski', name: 'نظارة تزلج', price: 600 },
+  { id: 'acc:pixel', cat: 'acc', key: 'pixel', name: 'نظارة الكشخة', price: 700 },
+  // hats
+  { id: 'hat:none', cat: 'hat', key: 'none', name: 'بدون قبعة', price: 0 },
+  { id: 'hat:party', cat: 'hat', key: 'party', name: 'قبعة حفلة', price: 250 },
+  { id: 'hat:cone', cat: 'hat', key: 'cone', name: 'قمع طريق', price: 350 },
+  { id: 'hat:sandal', cat: 'hat', key: 'sandal', name: 'نعال على الراس', price: 400 },
+  { id: 'hat:propeller', cat: 'hat', key: 'propeller', name: 'قبعة مروحة', price: 450 },
+  { id: 'hat:dallah', cat: 'hat', key: 'dallah', name: 'دلة على الراس', price: 650 },
+  { id: 'hat:halo', cat: 'hat', key: 'halo', name: 'هالة البراءة', price: 700 },
+  { id: 'hat:crown', cat: 'hat', key: 'crown', name: 'التاج الملكي', price: 1200 },
+  // victory dances
+  { id: 'dance:hip', cat: 'dance', key: 'hip', name: 'هيب هوب', price: 0 },
+  { id: 'dance:jump', cat: 'dance', key: 'jump', name: 'نطنطة فرح', price: 200 },
+  { id: 'dance:funny', cat: 'dance', key: 'funny', name: 'رقصة مضحكة', price: 300 },
+  { id: 'dance:funny2', cat: 'dance', key: 'funny2', name: 'رقصة خبلة', price: 400 },
+  { id: 'dance:gang', cat: 'dance', key: 'gang', name: 'رقصة الخيل', price: 500 },
+  { id: 'dance:ymca', cat: 'dance', key: 'ymca', name: 'رقصة الأيادي', price: 600 },
+  { id: 'dance:break', cat: 'dance', key: 'break', name: 'بريك دانس', price: 900 },
+  // emotes (taunt button)
+  { id: 'emote:wave', cat: 'emote', key: 'wave', name: 'هلا هلا', price: 0 },
+  { id: 'emote:wag', cat: 'emote', key: 'wag', name: 'لا لا لا', price: 200 },
+  { id: 'emote:rub', cat: 'emote', key: 'rub', name: 'ضحكة شريرة', price: 300 },
+  { id: 'emote:chest', cat: 'emote', key: 'chest', name: 'أنا القوي', price: 350 },
+  { id: 'emote:funny', cat: 'emote', key: 'funny', name: 'رقصة استفزاز', price: 450 },
+  { id: 'emote:ymca', cat: 'emote', key: 'ymca', name: 'أيادي فوق', price: 500 },
+  { id: 'emote:genie', cat: 'emote', key: 'genie', name: 'المارد السحري', price: 800 },
+  // dodge styles (same speed and same protection, only the look changes)
+  { id: 'dodge:duck', cat: 'dodge', key: 'duck', name: 'انحناءة', price: 0 },
+  { id: 'dodge:side', cat: 'dodge', key: 'side', name: 'ميلة سريعة', price: 300 },
+  { id: 'dodge:spin', cat: 'dodge', key: 'spin', name: 'لفة', price: 400 },
+  { id: 'dodge:roll', cat: 'dodge', key: 'roll', name: 'شقلبة', price: 600 },
+  { id: 'dodge:flip', cat: 'dodge', key: 'flip', name: 'قلبة خلفية', price: 900 }
 ];
 const DAILY_POOL = [
   { id: 'play3', t: 'العب 3 مباريات', goal: 3, coins: 60 },
@@ -42,7 +115,7 @@ const ACHIEVEMENTS = [
   { id: 'wins10', t: 'عشرة انتصارات', d: 'اربح 10 مباريات', coins: 300 },
   { id: 'hits100', t: 'يد من ذهب', d: '100 ضربة نعال', coins: 250 },
   { id: 'dodge25', t: 'ملك التفادي', d: 'تفادَ 25 نعال', coins: 150 },
-  { id: 'flawless', t: 'ولا خدش', d: 'اربح الدوانية بدون ما تخسر قلب', coins: 200 },
+  { id: 'flawless', t: 'ولا خدش', d: 'اربح حرب النعال بدون ما تخسر قلب', coins: 200 },
   { id: 'hot_win', t: 'ما يحترق', d: 'اربح النعال الحار', coins: 150 },
   { id: 'rain_win', t: 'سيد المطر', d: 'اربح مطر النعال', coins: 150 },
   { id: 'gold15', t: 'جامع الذهب', d: '15 نقطة في مباراة النعال الذهبي', coins: 200 },
@@ -52,11 +125,11 @@ const ACHIEVEMENTS = [
 const Profile = {
   d: null,
   defaults() {
-    return { name: 'اللاعب', coins: 0, gems: 0, xp: 0, matches: 0, wins: 0, players: 4, mode: 'classic',
+    return { name: 'اللاعب', coins: 0, gems: 0, xp: 0, matches: 0, wins: 0, players: 4, mode: 'classic', map: 'random',
       settings: { quality: 'high', lockPref: false, music: 70, sfx: 80, diff: 'normal', vibrate: true, shake: true },
       stats: { throws: 0, hits: 0, dodges: 0, elims: 0, gold: 0, bestGold: 0, bestRain: 0, streak: 0, bestStreak: 0, modes: {} },
-      ach: {}, daily: { day: '', list: [] }, owned: { 'sandal:classic': 1, 'trail:none': 1, 'thobe:white': 1, 'acc:none': 1 },
-      equip: { sandal: 'classic', trail: 'none', thobe: 'white', acc: 'none' },
+      ach: {}, daily: { day: '', list: [] }, owned: Object.assign({}, ...SHOP_ITEMS.filter(x => !x.price).map(x => ({ [x.id]: 1 }))),
+      equip: Object.assign({}, BLANK_LOOK), fits: {}, offers: null, seen: {},
       sid: null, friends: [], fout: [], recent: [] };
   },
   load() {
@@ -70,13 +143,14 @@ const Profile = {
       const j = JSON.parse(localStorage.getItem('sr_profile') || 'null');
       if (j) {
         Object.assign(this.d, j);
-        ['settings', 'stats', 'owned', 'equip', 'daily', 'ach'].forEach(k => { this.d[k] = Object.assign({}, D[k], j[k] || {}); });
+        if (!j.fits) this.d.fits = { boy: (j.equip && j.equip.thobe) || 'white' };
+        ['settings', 'stats', 'owned', 'equip', 'daily', 'ach', 'fits', 'seen'].forEach(k => { this.d[k] = Object.assign({}, D[k], j[k] || {}); });
         this.d.stats.modes = Object.assign({}, (j.stats && j.stats.modes) || {});
         if (this.d.settings.quality === 'ultra' || this.d.settings.quality === 'high' || this.d.settings.quality === 'medium' || this.d.settings.quality === 'low') { } else this.d.settings.quality = 'high';
       } else { const old = localStorage.getItem('sr_name'); if (old) this.d.name = old; }
     } catch (e) { }
     this.d.players = Math.max(2, Math.min(6, this.d.players | 0 || 4));
-    if (!MODE_ORDER.includes(this.d.mode)) this.d.mode = 'classic';
+    if (!MODE_ORDER.includes(this.d.mode)) this.d.mode = 'classic'; if (!MAP_ORDER.includes(this.d.map)) this.d.map = 'random';
     this.daily();
     return this;
   },
@@ -133,11 +207,39 @@ const Profile = {
   owns(id) { return !!this.d.owned[id]; },
   buy(id) {
     const it = SHOP_ITEMS.find(x => x.id === id); if (!it || this.owns(id)) return { ok: false };
-    if (this.d.coins < it.price) return { ok: false, need: it.price - this.d.coins };
-    this.d.coins -= it.price; this.d.owned[id] = 1; const news = []; this._ach('buy1', news); this.equip(it); this.save(); return { ok: true, news };
+    const price = this.priceOf(it); if (this.d.coins < price) return { ok: false, need: price - this.d.coins };
+    this.d.coins -= price; this.d.owned[id] = 1; const news = []; this._ach('buy1', news); this.equip(it); this.save(); return { ok: true, news };
   },
-  equip(it) { if (!this.owns(it.id)) return false; this.d.equip[it.cat] = it.key; this.save(); return true; },
+  // the outfit is remembered per character: switching character brings its own outfit back
+  equip(it) {
+    if (!this.owns(it.id)) return false; const d = this.d;
+    if (it.cat === 'char') { d.equip.char = it.key; d.equip.thobe = d.fits[it.key] || CHARS[it.key].def; }
+    else if (it.cat === 'thobe') { const c = it.char || 'boy'; d.fits[c] = it.key; if (d.equip.char === c) d.equip.thobe = it.key; }
+    else d.equip[it.cat] = it.key;
+    this.save(); return true;
+  },
+  // what the player would look like wearing `it` (used for trying things on before buying)
+  lookWith(it) {
+    const L = Object.assign({}, this.d.equip); if (!it) return L;
+    if (it.cat === 'char') { L.char = it.key; L.thobe = this.d.fits[it.key] || CHARS[it.key].def; }
+    else if (it.cat === 'thobe') { L.char = it.char || 'boy'; L.thobe = it.key; }
+    else L[it.cat] = it.key;
+    return L;
+  },
+  // today's shop: one big featured item and six offers (some discounted), the same for the whole day
+  shopToday() {
+    const day = new Date().toISOString().slice(0, 10);
+    let seed = 7; for (const ch of day) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+    const big = SHOP_ITEMS.filter(x => x.price >= 700), rest = SHOP_ITEMS.filter(x => x.price > 0 && x.price < 900 && x.cat !== 'char'), pick = a => a.splice((rnd() * a.length) | 0, 1)[0];
+    const hero = pick(big), list = [], used = {};
+    while (list.length < 6 && rest.length) { const it = pick(rest); if (it.id === hero.id || (used[it.cat] || 0) >= 2) continue; used[it.cat] = (used[it.cat] || 0) + 1; list.push(it); }
+    const off = {}; off[hero.id] = 15; off[list[0].id] = 30; off[list[2].id] = 20;
+    const end = new Date(day + 'T00:00:00Z').getTime() + 864e5;
+    return { day, hero, list, off, left: Math.max(0, end - Date.now()) };
+  },
+  priceOf(it) { const o = this.shopToday().off[it.id]; return o ? Math.round(it.price * (100 - o) / 1000) * 10 : it.price; },
   QUALITY: { low: 1, medium: 1.5, high: 2, ultra: 3 }       // device-pixel-ratio cap per graphics quality
 };
 Profile.load();
-window.__profile = Profile;
+window.__profile = Profile; window.__items = SHOP_ITEMS;

@@ -7,7 +7,7 @@ const CEL = {
   W: { x: 1.2, z: -1.3 },                                  // winner spot (open floor in front of the TV wall, right of the pool table)
   camPos: [-2.9, 1.2, -2.5], camLook: [3.0, 0.98, -1.0], fov: 42,
   pain: { entry: 0.43, end: 2.3 },                         // loop window of Head_Hold_in_Pain with the smallest pose pop (measured)
-  slots: [[3.2, -0.9], [2.8, 1.9], [3.8, -2.3], [5.8, 4.2], [5.3, -3.5], [4.4, 2.3]],   // loser spots relative to the winner (x depth, z side)
+  slots: [[3.2, -0.9], [2.4, 2.1], [3.4, 3.9], [5.0, 2.5], [5.0, 0.15], [5.0, 4.4]],   // loser spots relative to the winner (x depth, z side)
   nameY: 1.72, nameYL: 1.62                                            // nameplate anchor height (m)
 };
 
@@ -58,9 +58,9 @@ class CelebrationScene {
   }
 
   // ---------- characters ----------
-  _char(i) {
+  _char(i, look) {
     if (!this.chars[i]) {
-      const group = new THREE.Group(), char = createCharacter(); group.add(char.root);
+      const group = new THREE.Group(), char = createCharacter(look); group.add(char.root);
       const blob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ map: softShadowTex(), transparent: true, depthWrite: false, opacity: 0.85 }));
       blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; group.add(blob);
       this.root.add(group); this.chars[i] = { group, char };
@@ -72,14 +72,13 @@ class CelebrationScene {
     const W = CEL.W, n = info.losers.length;
     this.active = true; this.t = 0; this.root.visible = true; this.spot.intensity = 2.2;
     this.hidden = (info.hide || []).map(o => ({ o, v: o.visible })); this.hidden.forEach(h => { h.o.visible = false; });
-    const w = this._char(0); w.group.visible = true; w.group.position.set(W.x, 0, W.z); w.group.rotation.y = Math.atan2(CEL.camPos[0] - W.x, CEL.camPos[2] - W.z) - 0.1;   // faces the camera (-x), a touch turned for life
-    const LK = info.looks || {};
-    w.char.revive(); w.char.victory(true); Cosmetics.applyLook(w.char, LK[info.winner]); Cosmetics.soot(w.char, false);
+    const LK = info.looks || {}, w = this._char(0, LK[info.winner]); w.group.visible = true; w.group.position.set(W.x, 0, W.z); w.group.rotation.y = Math.atan2(CEL.camPos[0] - W.x, CEL.camPos[2] - W.z) - 0.1;   // faces the camera (-x), a touch turned for life
+    w.char.revive(); Cosmetics.applyLook(w.char, LK[info.winner]); w.char.victory(true); Cosmetics.soot(w.char, false);
     for (let i = 1; i < this.chars.length; i++) this.chars[i].group.visible = false;
     const slots = n === 1 ? [CEL.slots[0]] : n === 2 ? [CEL.slots[0], CEL.slots[1]] : CEL.slots;
     this.losers = [];
     for (let i = 0; i < n && i < 6; i++) {
-      const l = this._char(i + 1), [dx, dz] = slots[i];
+      const l = this._char(i + 1, LK[info.losers[i]]), [dx, dz] = slots[i];
       l.group.visible = true; l.group.position.set(W.x + dx, 0, W.z + dz); l.group.rotation.y = Math.atan2(CEL.camPos[0] - l.group.position.x, CEL.camPos[2] - l.group.position.z) + (i % 2 ? 0.1 : -0.08);
       l.char.revive(); Cosmetics.applyLook(l.char, LK[info.losers[i]]); Cosmetics.soot(l.char, false); this._startPain(l, i); this.losers.push(l);
     }
@@ -95,6 +94,9 @@ class CelebrationScene {
   }
   _startPain(l, i) {
     const c = l.char; if (c.mode === 'fallback' || c.failed) return;      // procedural fallback has no such clip: stand still, never substitute
+    if (i % 2 === 1) {        // every other loser throws a tantrum on the floor
+      c.playSequence([{ key: 'tantrum', t0: 0, t1: 5.9, rate: 1 + i * 0.04 }, { key: 'tantrum', t0: 2.1, t1: 5.9, rate: 1 + i * 0.04, loop: true }]); return;
+    }
     const rate = 0.88 + ((i * 37) % 11) / 11 * 0.26, off = (i * 0.61) % (CEL.pain.end - CEL.pain.entry);
     c.playSequence([{ key: 'pain', t0: CEL.pain.entry + off, t1: CEL.pain.end, rate }, { key: 'pain', t0: CEL.pain.entry, t1: CEL.pain.end, rate, loop: true }]);
   }

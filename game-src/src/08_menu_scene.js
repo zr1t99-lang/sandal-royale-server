@@ -30,12 +30,12 @@ class MenuScene {
     this.key = new THREE.SpotLight(0xfff0d8, 2.4, 14, 0.7, 0.75, 1.0); this.key.layers.set(1);
     this.rim = new THREE.PointLight(0x7fb8ff, 1.1, 9, 1.6); this.rim.layers.set(1);
     scene.add(this.key, this.key.target, this.rim);
-    this.hero = this._mk(1); this.hero.char.root.scale.setScalar(1);
+    this.hero = this._mk(1, Profile.d.equip); this.hero.char.root.scale.setScalar(1);
     this._buildPlatform();
     this.S = world.spawn;
   }
-  _mk(layer) {
-    const group = new THREE.Group(), char = createCharacter(); group.add(char.root);
+  _mk(layer, look) {
+    const group = new THREE.Group(), char = createCharacter(look); group.add(char.root);
     const blob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ map: softShadowTex(), transparent: true, depthWrite: false, opacity: 0.8 }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; group.add(blob);
     group.visible = false; this.scene.add(group);
@@ -67,7 +67,7 @@ class MenuScene {
   }
   _holdSandal(o) {
     const c = o.char; if (!c.hand) return;
-    const m = makeSandalMesh(); m.scale.setScalar(1 / (c.scale || 1)); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0);
+    const m = makeSandalMesh(Profile.d.equip.sandal); m.scale.setScalar(1 / (c.scale || 1)); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0);
     c.hand.add(m); o.held = m; m.traverse(x => x.layers.set(o.layer));
   }
   _heroPlace(cfg) {
@@ -184,7 +184,8 @@ class MenuScene {
   // ---------- game-selection preview: the real throw / dodge / hit loop with two GLB characters ----------
   _ensurePreview() {
     if (this.A) return;
-    this.A = this._mk(2); this.B = this._mk(2);
+    this.A = this._mk(2, { char: 'grandma' }); this.B = this._mk(2); this.A.char.onModel = this.B.char.onModel = () => { if (this.A) this.A.dressed = false; };
+    Cosmetics.applyLook(this.A.char, Cosmetics.botLook(0)); Cosmetics.applyLook(this.B.char, Profile.d.equip);
     this.A.group.visible = this.B.group.visible = true;
     this.pc = 0; this.pt = 0; this._resetPreview();
   }
@@ -226,7 +227,7 @@ class MenuScene {
       const dodge = this.pc % 2 === 0;
       if (dodge && !this._dodged && f.age > f.tf - 0.34) { this._dodged = true; B.char.startDodge(); }
       if (f.age >= f.tf) {
-        if (!dodge && !this._hitDone) { this._hitDone = true; B.char.playSequence([{ key: 'hit', t0: 0, t1: 1.2, rate: 1.5 }]); }
+        if (!dodge && !this._hitDone) { this._hitDone = true; B.char.playSequence(hitLight()); }
         if (f.pos.y < 0.03 || f.age > f.tf + (dodge ? 0.35 : 0.02)) { this.scene.remove(f.mesh); this.fly = null; }
       }
     }

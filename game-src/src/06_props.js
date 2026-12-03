@@ -46,10 +46,12 @@ function addCoffeeSet(ctx, x, y, z) {
 
 function setupLights(ctx) {
   const S = ctx.scene;
-  S.add(new THREE.HemisphereLight(0xffe4c8, 0x6a5a50, 0.62));
+  S.add(new THREE.HemisphereLight(0xeccaff, 0x4a2a5a, 0.52));   // purple lounge ambience (matches the menu artwork)
   const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(x, y, z); S.add(l); return l; };
-  pl(0xffbf78, 0.8, 13, -1.0, 3.0, 2.0);     // warm: main seating area
-  pl(0xffb36a, 0.85, 9, 2.2, 2.0, -3.3);       // warm: under the pool-table pendants
-  pl(0xffb87a, 0.6, 9, -5.8, 2.6, -5.0);      // warm: trophy niche
-  pl(0x5578ff, 1.5, 10, 6.4, 1.4, -0.8);       // blue: TV / gaming wall
+  pl(0xffb060, 1.15, 14, -1.0, 3.0, 2.0);     // warm: main seating area
+  pl(0xffa850, 1.1, 9, 2.2, 2.0, -3.3);       // warm: under the pool-table pendants
+  pl(0xffa860, 0.9, 9, -5.8, 2.6, -5.0);      // warm: trophy niche
+  pl(0x5578ff, 1.7, 10, 6.4, 1.4, -0.8);       // blue: TV / gaming wall
+  pl(0xff4fc8, 0.9, 11, -6.6, 1.2, 2.6);       // magenta: neon wash on the left seating
+  pl(0xb060ff, 0.7, 12, 3.0, 1.0, 5.2);        // violet: front of the room
 }

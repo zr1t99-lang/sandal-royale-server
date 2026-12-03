@@ -14,7 +14,7 @@ One Render web service: serves the game (`game.zip`, unpacked at boot) and runs 
 The full source of the game that ships inside `game.zip`:
 - `src/` — the game, split into parts (Three.js + React, joined in file-name order into one page).
 - `build.sh` — joins the parts into `dist/index.html` and checks the JavaScript.
-- `make_zip.py` — puts the new `index.html` into `game.zip` (the menu art and the character model already inside it stay).
+- `make_zip.py` / `make_zip.ps1` — put `index.html`, `vendor/`, `pages/`, `ui/`, `assets/` and `art/L/` into `game.zip`.
 - `art/` — the approved menu screens (`art/src`) and the scripts that prepared the menu images.
 
 To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commit `game.zip` to `main` (Render deploys it).
@@ -33,3 +33,17 @@ To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commi
 - Daily gift chest on the main menu (7-day streak; day 3/5/7 give gems, day 7 a guaranteed rare-or-better item), chests in the shop: «صندوق النعال» 300 coins, «الصندوق الملكي» 20 gems. Odds are shown in the shop. Items never repeat; a level-up gives +5 gems.
 - Tap-to-crack chest show (3 taps, rising shakes, flash, confetti, rarity stamp), flying coins/gems into the counters, painted menu buttons lift and bounce on press, haptics in the iPhone app (`@capacitor/haptics`).
 - Chest art: painted PNGs in `game-src/ui/` (`chest_daily.png`, `chest_wood.png`, `chest_royal.png`, 512 px, transparent), made with ChatGPT image generation. Each picture is shown twice and cut at the lid seam with `clip-path` (`CHEST_ART[kind].lid` = seam height in %), so the lid still flies off when the chest opens. To swap a chest, keep the same front view and size and adjust `lid` if the seam moves.
+
+## Look and full-screen (December 2026)
+- **3D room theme** matches the painted menu art: plum walls, dark slatted ceiling with warm LED lines, glossy purple floor, red/purple/gold majlis rug, purple ping-pong table, pink and violet light. Palette lives in `04_room.js` (`MAT`, walls), `03_tex_modern.js` (floor, rug), `06_props.js` (`setupLights`). `06_lounge.js` adds the wood-slat wall panels with neon signs (crown, stars, dallah) and the LED cove lines.
+- **Full-screen menus**: `game-src/ui/wide/*_wide.jpg` (2196x941) are the four menu pictures extended sideways with ChatGPT image generation (the original 1672 px is the exact middle). `08_menu_ui.js` shows them behind the 16:9 art box on screens wider than 16:9, so phones (about 19.5:9) have no side bars. They are only downloaded on wide screens. To redo one: pad the jpg to 2196 px with grey strips, ask for an outpaint of the strips only, resize the result to 2196x941.
+- **Home-screen app**: `manifest.json` + `apple-mobile-web-app-capable` — "Add to Home Screen" on iPhone/Android opens the game without the browser bars (Safari itself cannot hide them from a web page).
+- **Shop**: new sandals (sadu, ice, neon), trails (ice, pink, royal) and dishdasha colours (mint, maroon, purple, black, gold) — all data in `SANDAL_SKINS` / `TRAILS` (`08_combat.js`), `THOBE_TINT` (`08_cosmetics.js`) and `SHOP_ITEMS` (`08_menu_data.js`).
+- No Python on the dev PC: `game-src/make_zip.ps1` does the same job as `make_zip.py`.
+
+## Characters, locker, shop and maps (December 2026)
+- **Characters**: boy, grandma (أم الكل), uncle (أبو عضلات), girl (المشاغبة). Models and moves come from Meshy; one `game-src/assets/char_<id>_v1.glb` each, listed in `CHARS` (`08_char_c_glb.js`). All use the same skeleton and clip names. Outfit colours are done in `08_cosmetics.js`.
+- **Locker «خزانتي» and shop**: `08_shop_a_css.js` (look), `08_shop_b_stage.js` (the 3D stage), `08_shop_c_pages.js` (pages). Item pictures are `game-src/ui/shop/<category>_<key>.webp`, taken from the real 3D items.
+- **Maps**: `08_maps.js` switches the map (it swaps the contents of the one collision world and of `ROOM`). `majlis` = the room, `camp` = «الكشتة» (`07_zcamp.js`, built when first needed). The waiting room has the map button; online, the server sends the map with `start`. In the camp a sand storm bends flying sandals; it depends only on the fight clock, so every player gets the same wind.
+- **No country flag or landmark** is shown anywhere in the game: it is for the whole Gulf. (The unshipped originals in `game-src/art/src` still have the old flag.)
+- Pictures in `game-src/art/L` named `mode_*.jpg` and `map_*.jpg` are taken from inside the game. When a file there changes, raise its `?v=` number in the code, because phones keep files for a day.

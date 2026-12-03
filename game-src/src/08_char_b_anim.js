@@ -1,4 +1,4 @@
-/* ===== 08b KuwaitiBoy animation: procedural idle / walk / run / turn, cloth + ghutra secondary motion =====
+/* ===== 08b GulfBoy animation: procedural idle / walk / run / turn, cloth + ghutra secondary motion =====
    Pure presentation: it only reads { speed (m/s actual ground speed), turnRate (rad/s) } so gameplay stays separate.
    Later states (throw, dash, hit, victory) can be layered onto the same rig nodes. */
 const ssm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -16,12 +16,12 @@ function legAngle(phi, A, D) {
 }
 function stanceNow(phi, D) { return phi >= Math.PI * (1 - D) && phi < Math.PI * (1 + D); }
 
-KuwaitiBoy.prototype._spring = function (key, target, dt, k, c) {
+GulfBoy.prototype._spring = function (key, target, dt, k, c) {
   const S = this.state, v = key + 'v';
   S[v] += (target - S[key]) * k * dt; S[v] *= Math.exp(-c * dt); S[key] += S[v] * dt;
 };
 
-KuwaitiBoy.prototype.update = function (dt, m) {
+GulfBoy.prototype.update = function (dt, m) {
   dt = Math.min(Math.max(dt, 1e-4), 0.05);
   const S = this.state, R = this.rig, v = (m && m.speed) || 0, turn = (m && m.turnRate) || 0;
   S.t += dt;

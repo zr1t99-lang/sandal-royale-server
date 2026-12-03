@@ -16,13 +16,20 @@ const COMBAT = {
   bot: { on: true, near: 3.0, far: 5.6, throwMin: 1.5, throwMax: 3.0 }
 };
 const BOT_NAMES = ['سالم', 'فهد', 'ناصر', 'مشعل', 'بوخالد'];
-const DOWN_CLIPS = { fall: 1, arise: 1, ko: 1 };
+const DOWN_CLIPS = { fall: 1, fly: 1, arise: 1, ko: 1 };
+// hit reactions: random looks, always the same length. light = stays standing (0.8 s), heavy = knocked over and gets back up (~3 s)
+const HIT_LIGHT = [{ key: 'hit', t0: 0, t1: 1.2, rate: 1.5 }, { key: 'slap', t0: 0.25, t1: 1.45, rate: 1.5 }, { key: 'zap', t0: 0.3, t1: 1.5, rate: 1.5 }];
+const HIT_HEAVY = [{ key: 'fall', t0: 0, t1: 2.27, rate: 1.4, hold: 0.35 }, { key: 'fly', t0: 0, t1: 1.5, rate: 1.0, hold: 0.45 }];
+const ARISE_STEP = { key: 'arise', t0: 0.45, t1: 1.75, rate: 1.3 };
+const hitLight = hot => [Object.assign({}, hot ? HIT_LIGHT[2] : HIT_LIGHT[Math.random() < 0.5 ? 0 : 1])];
+const hitHeavy = () => [Object.assign({}, HIT_HEAVY[Math.random() < 0.5 ? 0 : 1]), Object.assign({}, ARISE_STEP)];
 const KILL_LINES = ['{k} طيّح {v}! 🩴', '{k} نعّل {v} وطلّعه! 🩴', '{v} انتعل وطلع من الجولة!', '{k} ما رحم {v} 😂', 'ضربة نعال من {k} على {v}!'];
 
 // sandal looks (cosmetics + mode variants). [sole, footbed, strap, metal, emissive]
 const SANDAL_SKINS = {
   classic: [0x5a3118, 0xd8b27c, 0x2a1a10], black: [0x1b1b20, 0x34343c, 0x0e0e10], white: [0xdcd8d0, 0xfbf8f2, 0x9a958c],
-  kuwait: [0x007a3d, 0xffffff, 0xce1126], pink: [0xe0508e, 0xffc6dd, 0xa4135a], camo: [0x4b5320, 0x8a8a5c, 0x2f3418],
+  kuwait: [0x0f5a86, 0xf3e6c8, 0xd9a52a], pink: [0xe0508e, 0xffc6dd, 0xa4135a], camo: [0x4b5320, 0x8a8a5c, 0x2f3418],
+  sadu: [0x8e1c22, 0xf6ead2, 0x1d2146], ice: [0x3f9fe0, 0xe8f8ff, 0x1d6fd6, 0.3, 0x0a2a55], neon: [0x3a1a7a, 0xff5fd0, 0x8a3cff, 0.2, 0x7a1fc0],
   royal: [0xc99a2e, 0xffe08a, 0x7a5410, 0.85], gold: [0xd9a52a, 0xffd56a, 0x9a6a12, 0.9, 0x3a2200], hot: [0x7a1606, 0xff6a1a, 0x2a0a04, 0, 0xff3a00]
 };
 // geometry + materials are shared (cached per skin) so thousands of throws never leak GPU memory
@@ -40,15 +47,15 @@ function makeSandalMesh(skin) {
   const top = new THREE.Mesh(_SG.sole, T.bed); top.scale.set(0.1, 0.006, 0.26); top.position.y = 0.016; g.add(top);
   const arc = new THREE.Mesh(_SG.arc, T.strap); arc.position.set(0, 0.016, 0.035); arc.rotation.y = Math.PI / 2; g.add(arc);
   const post = new THREE.Mesh(_SG.post, T.strap); post.position.set(0, 0.03, 0.1); g.add(post);
-  if (skin === 'kuwait') { const blk = new THREE.Mesh(_SG.blk, T.blk); blk.position.set(0, 0.018, -0.1); g.add(blk); }
   return g;
 }
-const TRAILS = { sparkle: [[1, 0.85, 0.3], [1, 1, 0.7]], fire: [[1, 0.5, 0.1], [1, 0.25, 0.05], [1, 0.8, 0.3]], rainbow: [[1, 0.3, 0.3], [1, 0.7, 0.2], [1, 1, 0.3], [0.3, 1, 0.4], [0.3, 0.6, 1], [0.7, 0.4, 1]], mint: [[0.4, 1, 0.8], [0.7, 1, 1]] };
+const TRAILS = { sparkle: [[1, 0.85, 0.3], [1, 1, 0.7]], fire: [[1, 0.5, 0.1], [1, 0.25, 0.05], [1, 0.8, 0.3]], rainbow: [[1, 0.3, 0.3], [1, 0.7, 0.2], [1, 1, 0.3], [0.3, 1, 0.4], [0.3, 0.6, 1], [0.7, 0.4, 1]], mint: [[0.4, 1, 0.8], [0.7, 1, 1]],
+  ice: [[0.5, 0.85, 1], [0.9, 1, 1]], pink: [[1, 0.35, 0.8], [1, 0.75, 0.95], [1, 1, 1]], royal: [[0.7, 0.35, 1], [1, 0.85, 0.3], [0.95, 0.6, 1]] };
 
 class DummyActor {
-  constructor(scene, x, z, facing) {
+  constructor(scene, x, z, facing, look) {
     this.pos = new THREE.Vector3(x, 0, z); this.facing = facing || 0; this.radius = 0.32;
-    this.group = new THREE.Group(); this.character = createCharacter(); this.group.add(this.character.root);
+    this.group = new THREE.Group(); this.character = createCharacter(look); this.group.add(this.character.root);
     const blob = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24), new THREE.MeshBasicMaterial({ map: softShadowTex(), transparent: true, depthWrite: false, opacity: 0.8 }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.025; this.group.add(blob); scene.add(this.group); this.sync();
   }
@@ -118,7 +125,7 @@ class Combat {
   setBotCount(n) {
     n = Math.max(1, Math.min(5, n | 0)); COMBAT.botCount = n;
     while (this.bots.length < n) {
-      const i = this.bots.length, a = new DummyActor(this.scene, 4.6, -0.6, 0), f = new Fighter('p' + (i + 2), BOT_NAMES[i], a);
+      const i = this.bots.length, a = new DummyActor(this.scene, 4.6, -0.6, 0, Cosmetics.botLook(i)), f = new Fighter('p' + (i + 2), BOT_NAMES[i], a);
       f.isBot = true; f.cos = Cosmetics.botLook(i); this._wire(f); const b = { f, a, circle: null, st: null }; this.bots.push(b);
       Cosmetics.applyLook(a.character, f.cos);
       if (this.cw) { this.cw.addCircle('opponent', 1e6, 0, 0.38, 1.6); b.circle = this.cw.circles[this.cw.circles.length - 1]; }
@@ -194,6 +201,7 @@ class Combat {
   startCountdown() { this.phase = 'countdown'; this.t = 0; this._cn = -1; this.winner = null; this.celebrated = false; this.ui.setWinner(null); this.ui.intro(); }
   // called by the matchmaking screen when it hands over to gameplay (menu -> countdown): `opponents` bots, camera lock from the saved setting
   beginMatch(opponents) {
+    Maps.set(this.nextMap || Maps.resolve(Profile.d.map)); this.nextMap = null;
     this._netOff(); this.menuOpen = false; this.matches++; this.setMode(Profile.d.mode || 'classic'); this.setBotCount(opponents); this.me.name = Profile.d.name;
     Cosmetics.applyLook(this.me.char, Profile.d.equip);
     this.lockOn = !!Profile.d.settings.lockPref; this.ui.syncLock(); this.restart(); this.ui.showMenu(false);
@@ -204,14 +212,16 @@ class Combat {
   myNetId() { return this.net ? this.net.id : 0; }
   fid(f) { return f === this.me ? this.myNetId() : f && f.netId; }
   byId(id) { return this.net && id === this.net.id ? this.me : this.remoteOf(id); }
-  beginOnline(net, list, mode) {                  // list = [{id,name}] in the same order on every client
+  beginOnline(net, list, mode) {
+    Maps.set(net.map || 'majlis');
+                     // list = [{id,name}] in the same order on every client
     this.net = net; this.menuOpen = false; this.matches++; const n = list.length;
     this.setMode(MODES[mode] ? mode : 'classic');
     this.setBotCount(n - 1); this.me.name = Profile.d.name; this.me.netId = net.id;
     Cosmetics.applyLook(this.me.char, Profile.d.equip);
     this.slots = list.map(p => p.id); this.mySlot = this.slots.indexOf(net.id);
     const others = list.filter(p => p.id !== net.id);
-    this.active.forEach((b, i) => { b.f.remote = true; b.f.isBot = false; b.f.netId = others[i].id; b.f.name = others[i].name; b.f.tgt = null; b.f.buf = []; b.f.slot = this.slots.indexOf(others[i].id); b.f.cos = { thobe: 'white', acc: 'none', sandal: 'classic', trail: 'none' }; Cosmetics.applyLook(b.a.character, b.f.cos); });
+    this.active.forEach((b, i) => { b.f.remote = true; b.f.isBot = false; b.f.netId = others[i].id; b.f.name = others[i].name; b.f.tgt = null; b.f.buf = []; b.f.slot = this.slots.indexOf(others[i].id); b.f.cos = Cosmetics.look(); Cosmetics.applyLook(b.a.character, b.f.cos); });
     net.on.relay = (from, d) => this.onNet(from, d);
     net.on.left = id => this.onPlayerLeft(id);
     net.on.closed = () => { if (this.net === net) { this.ui.flash('انقطع الاتصال بالسيرفر', 'out'); this.net = null; setTimeout(() => this.backToMenu(), 1800); } };
@@ -226,8 +236,9 @@ class Combat {
       const now = performance.now(); (f.buf || (f.buf = [])).push({ t: now, x: d.x, z: d.z, f: d.f }); if (f.buf.length > 12) f.buf.shift();
       if (!f.seen) { f.seen = true; f.actor.pos.set(d.x, 0, d.z); f.actor.facing = d.f; }
     }
-    else if (d.k === 'lk') { f.cos = Object.assign({ thobe: 'white', acc: 'none', sandal: 'classic', trail: 'none' }, d.c || {}); Cosmetics.applyLook(f.char, f.cos); }
+    else if (d.k === 'lk') { f.cos = Cosmetics.look(d.c); Cosmetics.applyLook(f.char, f.cos); }
     else if (d.k === 'ts') this.tryThrow(f, true);
+    else if (d.k === 'em') this.emote(f, true);
     else if (d.k === 'dg') { if (f.char.ready && !f.char.dodging) f.char.startDodge(); }
     else if (d.k === 'th') {                 // the thrower's real sandal (release position + velocity); only the victim decides whether it hits
       this._dropHeld(f); let mesh, keep = false;
@@ -299,7 +310,7 @@ class Combat {
   }
   _slotPos(i) { const G = this._lobbyGeo(), k = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2), sp = 0.95; return { x: G.C.x + G.R.x * k * sp, z: G.C.z + G.R.z * k * sp }; }
   lobbySet(list, myId) {
-    this._lobbyLast = [list, myId];
+    Maps.set('majlis'); this._lobbyLast = [list, myId];
     const others = list.filter(p => p.id !== myId), G = this._lobbyGeo();
     if (others.length) this.setBotCount(Math.min(5, others.length));
     this.bots.forEach((b, i) => { b.a.group.visible = i < others.length; if (b.circle) b.circle.x = 1e6; });
@@ -308,7 +319,7 @@ class Combat {
     others.forEach((o, i) => {
       const b = this.bots[i]; if (!b) return; const f = b.f, q = this._slotPos(i + 1);
       f.remote = true; f.isBot = false; f.netId = o.id; f.name = o.name; f.buf = null;
-      const look = Object.assign({ thobe: 'white', acc: 'none', sandal: 'classic', trail: 'none' }, o.look || {});
+      const look = Cosmetics.look(o.look);
       if (JSON.stringify(look) !== JSON.stringify(f.cos)) { f.cos = look; Cosmetics.applyLook(b.a.character, look); }
       b.a.pos.set(q.x, 0, q.z); b.a.facing = G.face + (Math.random() - 0.5) * 0.05; b.a.sync(); this._lobbyMap[o.id] = b.a;
     });
@@ -322,12 +333,12 @@ class Combat {
     if (camera.fov !== 46) { camera.fov = 46; camera.updateProjectionMatrix(); }
     this.lobbyCamObj = camera;
   }
-  backToMenu(keepNet) { if (!keepNet) this._netOff(); this.paused = false; this.ui.setPause(false); this.ui.setWinner(null); this.restart(); this.menuOpen = true; this.phase = 'waiting'; this.t = 0; this.ui.setCount(''); this.ui.showMenu(true); FX.clear(); SR_AUDIO.sizzle(0); if (this.menu && !keepNet) this.menu.open('main'); }
+  backToMenu(keepNet) { if (!keepNet) this._netOff(); this.paused = false; this.ui.setPause(false); this.ui.setWinner(null); Maps.set('majlis'); this.restart(); this.menuOpen = true; this.phase = 'waiting'; this.t = 0; this.ui.setCount(''); this.ui.showMenu(true); FX.clear(); SR_AUDIO.sizzle(0); if (this.menu && !keepNet) this.menu.open('main'); }
   // celebration scene (separate THREE.Scene rendered by the engine loop while cel.active)
   showCelebration(winner) {
     const hide = [this.player.group, this.marker.g, ...this.active.map(b => b.a.group)];
     if (this.mode.mesh) hide.push(this.mode.mesh);
-    const looks = {}; this.fighters.forEach(f => { looks[f.name] = f === this.me ? Profile.d.equip : f.cos; });
+    const looks = {}; this.fighters.forEach(f => { looks[f.name] = this._look(f); });
     this.cel.show({ winner: winner.name, losers: this.fighters.filter(f => f !== winner).map(f => f.name), hide, host: this.ui.el.names, looks });   // one loser per real participant
   }
   // ---------- camera lock-on toggle (the camera itself lives in ThirdPersonCamera; 09_app reads lockPoint() each frame) ----------
@@ -386,6 +397,15 @@ class Combat {
     if (!this.canAct(f) || (f.dashCD || 0) > 0) return false;
     f.dashT = COMBAT.dash.dur; f.dashCD = COMBAT.dash.cd; SR_AUDIO.sfx('dodge', f.pos); FX.dust({ x: f.pos.x, z: f.pos.z }, 0.35); return true;
   }
+  // taunt / emote: looks only. Any movement, action or hit cancels it; three seconds between two of them
+  emote(f, net) {
+    if (!net && (!this.canAct(f) || (f.emCD || 0) > performance.now())) return false;
+    if (net && (f.dead || f.char.busy)) return false;
+    const E = EMOTES[this._look(f).emote] || EMOTES.wave;
+    f.char.playSequence([{ key: E[0], t0: E[1], t1: E[2], rate: E[3] }], [], { soft: true }); f.emCD = performance.now() + 3000;
+    if (f === this.me) { SR_AUDIO.sfx('click'); if (this.net) this.net.send({ k: 'em' }); }
+    return true;
+  }
   act(f) { return this.mode.actBtn === 'dash' ? this.tryDash(f) : this.tryDodge(f); }
   _look(f) { return f === this.me ? Profile.d.equip : (f.cos || {}); }
   _dropHeld(f) { if (f.held) { if (f.heldKeep) { f.held = null; f.heldKeep = false; return; } if (f.held.parent) f.held.parent.remove(f.held); f.held = null; } }
@@ -427,9 +447,9 @@ class Combat {
     if (f === this.me) { FX.shake(0.09, 0.32); SR_AUDIO.vibrate(80); this.ui.hurt(); }
     else if (by === this.me) { FX.shake(0.03, 0.15); this.ui.hitMark(); }
     if (f.hearts === 2) {                // 3 -> 2: head reaction, stays standing
-      f.char.playSequence([{ key: 'hit', t0: 0, t1: 1.2, rate: 1.5 }]); f.invuln = COMBAT.hitInvuln;
+      f.char.playSequence(hitLight()); f.invuln = COMBAT.hitInvuln;
     } else if (f.hearts === 1) {         // 2 -> 1: falls, gets back up
-      f.char.playSequence([{ key: 'fall', t0: 0, t1: 2.27, rate: 1.4, hold: 0.35 }, { key: 'arise', t0: 0.45, t1: 1.75, rate: 1.3 }]); f.invuln = 99;
+      f.char.playSequence(hitHeavy()); f.invuln = 99;
     } else {                              // 1 -> 0: knockdown, eliminated
       const line = src === '☔' ? '☔ ' + this._nm(f) + ' طاح عليه مطر النعال!' : by ? KILL_LINES[(Math.random() * KILL_LINES.length) | 0].replace('{k}', this._nm(by)).replace('{v}', this._nm(f)) : this._nm(f) + ' طلع من الجولة';
       this.eliminate(f, by, line);
@@ -445,6 +465,7 @@ class Combat {
     for (let i = this.projectiles.length - 1; i >= 0; i--) { const p = this.projectiles[i]; if (p.owner === f && !p.keepMesh) { FX.smoke(p.pos, 3); this.scene.remove(p.mesh); this.projectiles.splice(i, 1); } }
     SR_AUDIO.sfx('elim', f.pos, 0.9); if (line) this.ui.feed(line);
     if (f === this.me) this.ui.flash('خرجت من الجولة! تقدر تتفرج', 'out');
+    if (by && by.isBot && !by.remote && Math.random() < 0.6) setTimeout(() => { if (this.phase === 'fight' && !by.dead && !by.actor.moving) this.emote(by); }, 700);      // bots show off after a knock-out
     this._checkWinner();
   }
 
@@ -590,10 +611,10 @@ class Combat {
     return false;
   }
   _updateProjectiles(dt) {
-    const R = ROOM;
+    const R = ROOM, wind = Maps.wind();
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i]; p.age += dt;
-      const from = p.pos.clone(); p.vel.y -= COMBAT.gravity * dt; p.pos.addScaledVector(p.vel, dt);
+      const from = p.pos.clone(); p.vel.y -= COMBAT.gravity * dt; p.vel.x += wind.x * dt; p.vel.z += wind.z * dt; p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos); p.mesh.rotation.y += 16 * dt; p.mesh.rotation.x += 3 * dt;
       if (p.trail) FX.trail(p.pos, p.trail);
       let gone = p.pos.y < 0.03 || p.age > 3 || p.pos.x < R.minX || p.pos.x > R.maxX || p.pos.z < R.minZ || p.pos.z > R.maxZ || this._blocked(p.pos), hitAny = false;
@@ -711,6 +732,7 @@ class CombatUI {
 #sr-ui .pcard button.g{color:#4a2400;border-color:#fff2b0;background:linear-gradient(#ffe066,#f2a91a);text-shadow:0 1px 0 rgba(255,255,255,.4)}
 #sr-ui .pcard .vol{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px;justify-content:space-between}
 #sr-ui .pcard .vol input{flex:1;accent-color:#f2b23a}
+#sr-ui .act.emo{width:46px;height:46px;font-size:24px;background:radial-gradient(circle at 35% 30%,#ffd45a,#d9861c);left:calc(14px + env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px))}
 #sr-ui .act.sw{width:46px;height:46px;font-size:18px;background:radial-gradient(circle at 35% 30%,#6b4a86,#3a2250)}
 #sr-ui .dbg{position:absolute;left:10px;top:150px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #sr-ui .dbg b{font-size:10px;letter-spacing:.5px;opacity:.7}
@@ -741,7 +763,7 @@ class CombatUI {
   #sr-ui .act.sw{width:calc(var(--ab)*.5);height:calc(var(--ab)*.5);right:calc(max(22px,env(safe-area-inset-right,0px)) + var(--ab)*.84 + 14px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + var(--ab) + 26px)}
 }
 
-#sr-ui .act.lock{width:58px;height:58px;font-size:11px;background:radial-gradient(circle at 35% 30%,#4a3a30,#241812);right:22px;bottom:240px}
+#sr-ui .act.lock{width:58px;height:58px;font-size:11px;background:radial-gradient(circle at 35% 30%,#6a3f8a,#2a1040);right:22px;bottom:240px}
 #sr-ui .act.lock .ico{font-size:22px}
 #sr-ui .act.lock.on{background:radial-gradient(circle at 35% 30%,#ffd978,#d98a1c);color:#3a1a08;border-color:#fff2c8;box-shadow:0 0 0 3px rgba(255,200,90,.35),0 6px 18px rgba(0,0,0,.45)}
 #sr-ui .cele{position:absolute;inset:0;display:none;opacity:0;transition:opacity .5s;pointer-events:none}
@@ -754,14 +776,14 @@ class CombatUI {
 #sr-ui .winnm{position:relative;text-align:center;font-weight:800;font-size:clamp(11px,3.4vh,16px);color:#ffe9c8;margin-top:4px;text-shadow:0 2px 4px #000}
 #sr-ui .rib.two .tt{margin-top:-2%}
 #sr-ui .cbtns{position:absolute;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 2px);display:flex;justify-content:center;gap:clamp(10px,2.4vw,26px);padding:0 max(14px,env(safe-area-inset-left,0px));direction:rtl}
-#sr-ui .cb{pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-weight:900;font-size:clamp(12px,4.4vh,22px);color:#fff0dc;flex:0 0 clamp(150px,23vw,260px);white-space:nowrap;padding:clamp(8px,3vh,16px) 12px;border-radius:999px;background:linear-gradient(rgba(92,58,44,.88),rgba(46,28,22,.92));border:2px solid rgba(255,235,210,.35);box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+#sr-ui .cb{pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-weight:900;font-size:clamp(12px,4.4vh,22px);color:#fff0dc;flex:0 0 clamp(150px,23vw,260px);white-space:nowrap;padding:clamp(8px,3vh,16px) 12px;border-radius:999px;background:linear-gradient(rgba(104,60,132,.9),rgba(52,24,74,.94));border:2px solid rgba(255,214,120,.55);box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(6px)}
 #sr-ui .cb.gold{color:#ffe9a8;border:2.5px solid #ffcf5a;box-shadow:0 0 18px rgba(255,200,80,.55),0 6px 18px rgba(0,0,0,.5),inset 0 0 14px rgba(255,200,80,.25)}
 #sr-ui .cb.gold svg{color:#ffd24a;filter:drop-shadow(0 0 5px rgba(255,200,80,.7))}
 #sr-ui .names{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #sr-ui .np{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
-#sr-ui .np b{display:block;font-weight:800;font-size:clamp(11px,3.6vh,18px);color:#fff3df;padding:.25em 1.1em;border-radius:999px;background:rgba(32,22,20,.82);border:1px solid rgba(255,235,210,.28);box-shadow:0 3px 10px rgba(0,0,0,.45)}
+#sr-ui .np b{display:block;font-weight:800;font-size:clamp(11px,3.6vh,18px);color:#fff3df;padding:.25em 1.1em;border-radius:999px;background:rgba(44,20,60,.86);border:1px solid rgba(255,214,120,.4);box-shadow:0 3px 10px rgba(0,0,0,.45)}
 #sr-ui .np.champ{z-index:2}
-#sr-ui .np.champ b{font-size:clamp(14px,5vh,26px);color:#ffd96a;padding:.3em 1.6em;background:linear-gradient(rgba(34,24,20,.96),rgba(14,10,8,.96));border:2px solid #f0b84a;box-shadow:0 0 16px rgba(255,190,70,.5),0 4px 12px rgba(0,0,0,.5)}
+#sr-ui .np.champ b{font-size:clamp(14px,5vh,26px);color:#ffd96a;padding:.3em 1.6em;background:linear-gradient(rgba(64,30,90,.97),rgba(30,12,44,.97));border:2px solid #f0b84a;box-shadow:0 0 16px rgba(255,190,70,.5),0 4px 12px rgba(0,0,0,.5)}
 #sr-ui .np .cr{position:absolute;left:50%;top:0;width:2.1em;transform:translate(-50%,-72%);filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));font-size:clamp(14px,5vh,26px)}
 #sr-ui .np .lf{position:absolute;top:50%;width:1.3em;height:1.9em;margin-top:-.95em;font-size:clamp(14px,5vh,26px);background:radial-gradient(ellipse at 50% 50%,#f6c24a 0 38%,transparent 40%) 0 0/100% 33% repeat-y;opacity:.95}
 #sr-ui .np .lf.l{left:-.55em;transform:rotate(-14deg)}
@@ -794,6 +816,7 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
 <div class="count" id="sr-count"></div><div class="intro" id="sr-intro"><b></b><span></span></div><div class="flash" id="sr-flash"></div><div class="win" id="sr-win"></div><div class="spec" id="sr-spec"></div><div class="nbadge" id="sr-net"></div>
 <div class="act throw" id="sr-throw"><span class="ico">🩴</span><span class="lb">ارمِ</span></div>
 <div class="act lock" id="sr-lock"><span class="ico">🎯</span>قفل</div>
+<div class="act emo" id="sr-emo" aria-label="حركة">😜</div>
 <div class="act sw" id="sr-sw" aria-label="تبديل الهدف">⇄</div>
 <div class="pz" id="sr-pz" aria-label="إيقاف مؤقت"></div>
 <div class="cele" id="sr-cele"><div class="names" id="sr-names"></div><div class="rib"><svg viewBox="0 0 620 200" preserveAspectRatio="xMidYMid meet" data-w="1"><defs><linearGradient id="srg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d93a35"/><stop offset="1" stop-color="#8a1418"/></linearGradient><linearGradient id="srgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e09a2a"/></linearGradient></defs>
@@ -811,13 +834,14 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
 <div class="dbg"><b>تجريبي</b><button id="sr-t-foe">الخصم يرمي</button><button id="sr-t-ai">الخصم: ذكي</button><button id="sr-t-restart">جولة جديدة</button></div>`;
     document.body.appendChild(r);
     const q = s => r.querySelector(s);
-    this.el = { hearts: q('#sr-hearts'), count: q('#sr-count'), win: q('#sr-win'), throw: q('#sr-throw'), crouch: q('#sr-crouch'), lock: q('#sr-lock'), sw: q('#sr-sw'), cele: q('#sr-cele'), names: q('#sr-names'), fade: q('#sr-fade'), cd: q('#sr-crouch .cd'),
+    this.el = { hearts: q('#sr-hearts'), count: q('#sr-count'), win: q('#sr-win'), throw: q('#sr-throw'), crouch: q('#sr-crouch'), lock: q('#sr-lock'), sw: q('#sr-sw'), emo: q('#sr-emo'), cele: q('#sr-cele'), names: q('#sr-names'), fade: q('#sr-fade'), cd: q('#sr-crouch .cd'),
       mbar: q('#sr-mbar'), net: q('#sr-net'), newb: q('#sr-new'), rep: q('#sr-replay'), prs: q('#sr-pbox [data-p=restart]'), feed: q('#sr-feed'), flash: q('#sr-flash'), intro: q('#sr-intro'), hurt: q('#sr-hurt'), xh: q('#sr-xh'), spec: q('#sr-spec'), pbox: q('#sr-pbox'), rw: q('#sr-rw') };
     const press = (el, fn) => { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); }); ['pointerup', 'pointermove', 'touchstart', 'touchmove', 'click'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation())); };
     press(this.el.throw, () => this.c.tryThrow(this.c.me));
     press(this.el.crouch, () => this.c.act(this.c.me));
     press(this.el.lock, () => this.c.toggleLock());
     press(this.el.sw, () => this.c.cycleTarget());
+    press(this.el.emo, () => this.c.emote(this.c.me));
     press(q('#sr-pz'), () => this.setPause(true));
     press(q('#sr-new'), () => { SR_AUDIO.sfx('click'); if (this.c.net) { this._hideCele(); this.c.onlineAgain(); return; } this.c.matches++; this.c.restart(); });
     press(q('#sr-replay'), () => { SR_AUDIO.sfx('click'); if (this.c.net) return; this.c.restart(); });
@@ -829,7 +853,7 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
     press(q('#sr-t-restart'), () => this.c.restart());
     window.addEventListener('keydown', e => { if (e.repeat || (e.target && e.target.tagName === 'INPUT')) return; const k = e.key.toLowerCase(); if (this.c.menuOpen) return;
       if (k === 'escape' || k === 'p') { if (this.c.phase === 'fight' || this.c.phase === 'countdown') this.setPause(!this.c.paused); return; }
-      if (k === ' ' || k === 'j') this.c.tryThrow(this.c.me); else if (k === 'c' || k === 'k') this.c.act(this.c.me); else if (k === 'l') this.c.toggleLock(); else if (k === 'tab' || k === 'q') { e.preventDefault(); this.c.cycleTarget(); }
+      if (k === ' ' || k === 'j') this.c.tryThrow(this.c.me); else if (k === 'c' || k === 'k') this.c.act(this.c.me); else if (k === 't' || k === 'e') this.c.emote(this.c.me); else if (k === 'l') this.c.toggleLock(); else if (k === 'tab' || k === 'q') { e.preventDefault(); this.c.cycleTarget(); }
       else if (this.debug && k === 'o') this.c.tryThrow(this.c.foe); else if (this.debug && k === 'r') this.c.restart(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.c.phase === 'fight' && !this.c.menuOpen && !this.c.net) this.setPause(true); });
     this._hsig = ''; this.refresh(); this.update(0);
@@ -913,6 +937,7 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
     this.el.throw.classList.toggle('hot', hotMine);
     if (c.mode.actBtn === 'dash') { const r = (c.me.dashCD || 0) / COMBAT.dash.cd; this.el.cd.style.height = (r > 0 ? r * 100 : 0) + '%'; this.el.crouch.classList.toggle('off', !can || (c.me.dashCD || 0) > 0); }
     else { const cdr = c.me.dodgeCD / COMBAT.dodgeCooldown; this.el.cd.style.height = (cdr > 0 ? cdr * 100 : 0) + '%'; this.el.crouch.classList.toggle('off', !can || c.me.dodgeCD > 0); }
+    this.el.emo.classList.toggle('off', !can); this.el.emo.classList.toggle('hide', c.me.dead || c.phase !== 'fight');
     const foes = c.fighters.filter(o => o !== c.me && !o.dead).length; this.el.sw.classList.toggle('hide', !(c.mode.throwBtn && foes > 1 && c.phase === 'fight' && !c.me.dead && (c.modeId !== 'hot' || hotMine)));
     const b = (c.phase === 'fight' || c.phase === 'countdown') ? c.mode.bar() : null;
     if (b) { if (b.txt !== this._bt) { this._bt = b.txt; this.el.mbar.textContent = b.txt; } const cls = 'mbar on ' + b.cls; if (this.el.mbar.className !== cls) this.el.mbar.className = cls; } else if (this.el.mbar.className !== 'mbar') this.el.mbar.className = 'mbar';
@@ -920,4 +945,4 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
     const spec = c.me.dead && c.phase === 'fight' && c.spec; this.el.spec.classList.toggle('on', !!spec); if (spec) { const t = '👀 تتفرج على: ' + c.spec.name; if (this.el.spec.textContent !== t) this.el.spec.textContent = t; }
   }
 }
-window.COMBAT = COMBAT; window.makeSandalMesh = makeSandalMesh;
+window.COMBAT = COMBAT; window.__trails = TRAILS; window.makeSandalMesh = makeSandalMesh;

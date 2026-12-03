@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchPlist } from './ios-customize.mjs';
 import { buildConfig } from './configure.mjs';
-import { unzip, glbParts } from './build-www.mjs';
+import { unzip, MODELS } from './build-www.mjs';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 let n = 0; const ok = (m) => { n++; console.log('  ✓ ' + m); };
@@ -28,16 +28,14 @@ assert.equal(c.appId, 'com.doonstudios.sandalroyale'); assert.equal(c.webDir, 'w
 const t = mkdtempSync(join(tmpdir(), 'srw-'));
 try {
   const names = unzip(join(dir, '..', 'game.zip'), t);
-  for (const f of ['index.html', 'privacy.html', 'support.html', 'vendor/three.min.js', 'vendor/fonts.css', 'assets/sandal_character_v2.glb']) assert.ok(names.includes(f), f);
+  for (const f of ['index.html', 'privacy.html', 'support.html', 'vendor/three.min.js', 'vendor/fonts.css', 'art/L/room.jpg', 'art/L/mode_classic.jpg', 'ui/shop/hat_crown.webp', ...MODELS]) assert.ok(names.includes(f), f);
   ok('game.zip has the game, libraries, fonts, privacy + support pages');
   const html = readFileSync(join(t, 'index.html'), 'utf8');
   assert.deepEqual([...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]), []); ok('index.html loads nothing from the internet');
   const css = readFileSync(join(t, 'vendor/fonts.css'), 'utf8');
   for (const m of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(join(t, 'vendor', m[1])), m[1]);
   ok('every font file in fonts.css exists (' + readdirSync(join(t, 'vendor/fonts')).filter(f => f.endsWith('.woff2')).length + ')');
-  const glb = readFileSync(join(t, 'assets/sandal_character_v2.glb')), parts = glbParts(glb);
-  assert.equal(parts.length, 4); assert.ok(parts.every(s => s.length % 4 === 0 || s === parts[3]));
-  assert.ok(Buffer.from(parts.join(''), 'base64').equals(glb)); ok('character parts rebuild the exact .glb');
+  for (const f of MODELS) { const b = readFileSync(join(t, f)); assert.equal(b.toString('latin1', 0, 4), 'glTF'); assert.equal(b.readUInt32LE(8), b.length); } ok('every character and prop model is a complete .glb');
   assert.match(html, /wss:\/\/sandal-royale-eu\.onrender\.com/); ok('online play points at the Frankfurt server');
 } finally { rmSync(t, { recursive: true, force: true }); }
 console.log(`\n${n} checks passed`);

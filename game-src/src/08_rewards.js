@@ -7,7 +7,7 @@ const RARITY = {
   rare: { n: 'نادر', c: '#d48bff', c2: '#7a2bd6' },
   legend: { n: 'أسطوري', c: '#ffd75e', c2: '#e07a10' }
 };
-const rarityOf = it => it.price <= 200 ? 'common' : it.price <= 400 ? 'rare' : 'legend';
+const rarityOf = it => it.price <= 200 ? 'common' : it.price <= 500 ? 'rare' : 'legend';
 const CHESTS = {
   daily: { n: 'هدية اليوم', odds: { common: 55, rare: 35, legend: 10 } },
   wood: { n: 'صندوق النعال', price: 300, cur: 'coins', odds: { common: 60, rare: 32, legend: 8 }, coins: [20, 60] },
@@ -28,7 +28,7 @@ const Rewards = {
   nextDay() { const g = this.gift(); if (!this.giftReady()) return g.streak; return g.last === yesterday() ? (g.streak % 7) + 1 : 1; },
   msToMidnight() { const d = new Date(), m = new Date(d); m.setHours(24, 0, 0, 0); return m - d; },
   _pickItem(odds, min) {
-    const free = r => SHOP_ITEMS.filter(i => i.price > 0 && !Profile.owns(i.id) && rarityOf(i) === r);
+    const free = r => SHOP_ITEMS.filter(i => i.price > 0 && i.cat !== 'char' && !Profile.owns(i.id) && (!i.char || Profile.owns('char:' + i.char)) && rarityOf(i) === r);
     const order = ['common', 'rare', 'legend'], lo = min ? order.indexOf(min) : 0;
     let tot = 0; const w = order.map((r, i) => { const x = i < lo || !free(r).length ? 0 : (odds[r] || 0); tot += x; return x; });
     if (!tot) { for (let i = order.length - 1; i >= 0; i--) if (free(order[i]).length) { const f = free(order[i]); return f[Math.floor(Math.random() * f.length)]; } return null; }
@@ -150,7 +150,7 @@ Object.values(CHEST_ART).forEach(a => { const i = new Image(); i.src = a.src; })
 #sr-chest{position:fixed;inset:0;z-index:130;display:none;overflow:hidden;font-family:var(--f-body);color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;
   background:radial-gradient(ellipse at 50% 55%,#5a2a7a 0%,#2a0f3a 45%,#0e0414 100%)}
 #sr-chest.on{display:block;animation:fadein .25s ease-out}
-#sr-chest .cbg{position:absolute;inset:-4%;background:url(art/L/main.jpg) center/cover no-repeat;filter:blur(10px) brightness(.4) saturate(1.2)}
+#sr-chest .cbg{position:absolute;inset:-4%;background:url(art/L/main.jpg?v=2) center/cover no-repeat;filter:blur(10px) brightness(.4) saturate(1.2)}
 #sr-chest .cbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 58%,rgba(120,50,150,.35),rgba(10,3,15,.75) 75%)}
 #sr-chest .rays{position:absolute;left:50%;top:52%;width:240vmax;height:240vmax;transform:translate(-50%,-50%);opacity:.0;transition:opacity .6s;
   background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.10) 0 6deg,rgba(255,255,255,0) 6deg 18deg);animation:spin 18s linear infinite;
@@ -320,7 +320,7 @@ const ChestShow = {
   _cards() {
     const e = this.el, box = e.querySelector('.cards'), m = this.menu, list = this.res.list;
     box.innerHTML = list.map(r => {
-      if (r.t === 'item') { const R = RARITY[r.r]; return '<div class="rc ' + r.r + '" style="--c1:' + R.c + ';--c2:' + R.c2 + '"><div class="in"><div class="fc"><span class="rl">' + R.n + '</span><img alt="" src="' + m._icon(r.it) + '"><b>' + r.it.name + '</b></div></div></div>'; }
+      if (r.t === 'item') { const R = RARITY[r.r]; return '<div class="rc ' + r.r + '" style="--c1:' + R.c + ';--c2:' + R.c2 + '"><div class="in"><div class="fc"><span class="rl">' + R.n + '</span>' + shopPic(r.it) + '<b>' + r.it.name + '</b></div></div></div>'; }
       const gem = r.t === 'gems'; return '<div class="rc" style="--c1:' + (gem ? '#d48bff' : '#9be86f') + ';--c2:' + (gem ? '#6a1ab0' : '#2a8a3a') + '"><div class="in"><div class="fc"><span class="ic">' + (gem ? GEM_SVG : COIN_SVG) + '</span><span class="nn" data-n="' + r.v + '">+0</span><b>' + (gem ? 'جواهر' : 'عملات') + '</b></div></div></div>';
     }).join('');
     const cards = [...box.children]; let i = 0;
@@ -420,29 +420,8 @@ Object.assign(MenuController.prototype, {
       if (items.length) this._lookChanged();
       this._holdCounters(list);
       list.forEach((r, i) => { if (r.t === 'coins' || r.t === 'gems') setTimeout(() => this.flyTo(r.t, r.v, pts[i]), 120 + i * 260); });
-      if (items.length) setTimeout(() => this.toast('صار عندك: ' + items.map(r => r.it.name).join('، ') + ' (تقدر تلبسه من المتجر)'), 900);
+      if (items.length) setTimeout(() => this.toast('صار عندك: ' + items.map(r => r.it.name).join('، ') + ' (البسه من خزانتي)'), 900);
     });
-  },
-  openChestShop() {
-    const P = Profile.d, odds = k => { const o = CHESTS[k].odds; return ['common', 'rare', 'legend'].filter(r => o[r]).map(r => RARITY[r].n + ' ' + o[r] + '٪').join(' · '); };
-    const ck = k => { const C = CHESTS[k], has = P[C.cur] >= C.price;
-      return '<div class="ck ' + k + '" data-chest="' + k + '"><div class="cv">' + chestSVG(k) + '</div><b>' + C.n + '</b>' +
-        '<span class="pr' + (has ? '' : ' no') + '">' + (C.cur === 'gems' ? '<img class="gi" alt="" src="ui/gem.png">' : '<i class="coin"></i>') + ' ' + C.price + '</span>' +
-        '<div class="od">نسب الحظ: ' + odds(k) + '<br>+ عملات إضافية</div></div>'; };
-    const CATS = [['chest', 'الصناديق'], ['sandal', 'النعال'], ['trail', 'أثر الرمية'], ['thobe', 'الدشاديش'], ['acc', 'إكسسوارات']];
-    this._shopCat = 'chest';
-    this._modal('<div class="mhead"><h2>المتجر</h2><div class="coinp"><i></i>' + P.coins.toLocaleString('en-US') + ' · ' + '<img class="gi" alt="" src="ui/gem.png">' + P.gems + '</div></div>' +
-      '<div class="mtabs">' + CATS.map(([k, t]) => '<button data-cat="' + k + '"' + (k === 'chest' ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
-      '<div class="chests">' + ck('wood') + ck('royal') + '</div>' +
-      '<p class="mnote">كل صندوق يعطيك غرض ما عندك (ما يتكرر) + عملات. إذا خلصت أغراض الندرة تاخذ عملات بدالها. الجواهر تنكسب من هدية اليوم ومن كل مستوى جديد (+5). كل الأغراض شكلية بس.</p>' +
-      '<button class="gold sm" data-act="close">رجوع</button>', true);
-    const c = this.mcard;
-    c.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { SR_AUDIO.sfx('click'); this.openShop(b.dataset.cat); }));
-    c.querySelectorAll('[data-chest]').forEach(el => el.addEventListener('click', () => {
-      const r = Rewards.buy(el.dataset.chest);
-      if (!r.ok) { SR_AUDIO.sfx('warn'); this.toast(r.cur === 'gems' ? 'ناقصك ' + r.need + ' 💎 — خذها من هدية اليوم وكل مستوى جديد' : 'ناقصك ' + r.need + ' عملة — العب مباريات واجمع'); el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 220 }); return; }
-      this._sync(); this._showChest(r);
-    }));
   }
 });
 

@@ -59,10 +59,6 @@ const MArt = {
     if (name === 'logo') return this.logo(false);
     if (name === 'logo-sm') return this.logo(true);
     return this.svg(name, cls);
-  },
-  // Kuwait flag (green / white / red bands, black trapezoid on the hoist)
-  flag() {
-    return '<svg class="flag" viewBox="0 0 36 24"><rect width="36" height="8" fill="#0a8a3c"/><rect y="8" width="36" height="8" fill="#fff"/><rect y="16" width="36" height="8" fill="#d62a2a"/><path d="M0 0 11 8v8L0 24z" fill="#111"/><rect x=".5" y=".5" width="35" height="23" fill="none" stroke="#0004"/></svg>';
   }
 };
 

@@ -155,6 +155,7 @@ class PartyLobby {
 #sr-lobby .conn{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(14,6,18,.55);pointer-events:auto;text-align:center;font-weight:800;font-size:18px;flex-direction:column;gap:10px}
 #sr-lobby .conn.on{display:flex}
 #sr-inv{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);z-index:60;transition:transform .35s cubic-bezier(.2,1.3,.4,1);display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:linear-gradient(rgba(104,66,118,.98),rgba(58,32,72,.98));border:3px solid #e8b44a;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#fff5e6;font-family:'Baloo Bhaijaan 2','Tajawal',system-ui;direction:rtl;max-width:94vw}
+#sr-inv:not(.on){visibility:hidden;transition:transform .35s,visibility 0s .35s}
 #sr-inv.on{transform:translate(-50%,0)}
 #sr-inv b{font-size:16px}#sr-inv small{display:block;font-size:12px;opacity:.85}
 #sr-inv button{font:inherit;font-weight:900;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;touch-action:manipulation}

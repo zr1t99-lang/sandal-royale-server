@@ -1,4 +1,4 @@
-/* ===== 08 player controller: movement + collision (unchanged from Phase 1) driving the KuwaitiBoy character =====
+/* ===== 08 player controller: movement + collision (unchanged from Phase 1) driving the GulfBoy character =====
    Gameplay (this class) only tells the character how fast it is really moving and turning;
    all animation lives in 08_char_b_anim.js. */
 class PlayerController {
@@ -10,7 +10,7 @@ class PlayerController {
     this.facing = Math.PI;         // faces -z (toward the back wall) at start
     this.vSmooth = 0; this.tSmooth = 0;
     const g = new THREE.Group();
-    this.character = createCharacter();
+    this.character = createCharacter(Profile.d.equip);
     g.add(this.character.root);
     // soft blob shadow under the character
     const blob = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24), new THREE.MeshBasicMaterial({ map: softShadowTex(), transparent: true, depthWrite: false, opacity: 0.8 }));

@@ -19,7 +19,7 @@ class Net {
   async _enter(code, name, host) {
     const lobby = await this.room.join('sr-' + code.toLowerCase());
     this.lobby = lobby; this.code = code; this._me = null;
-    lobby.on('g', m => { if (m.isMe) return; const d = m.data; if (d && d.k === 'start') { this._start({ list: d.list, mode: d.mode, host: m.peer }); return; } if (d && d.k === 'rmode') { this.roomMode = d.mode; this.on.room && this.on.room({}); return; } this.on.relay && this.on.relay(m.peer, d); });
+    lobby.on('g', m => { if (m.isMe) return; const d = m.data; if (d && d.k === 'start') { this._start({ list: d.list, mode: d.mode, map: d.map, host: m.peer }); return; } if (d && d.k === 'rmode') { this.roomMode = d.mode; this.on.room && this.on.room({}); return; } this.on.relay && this.on.relay(m.peer, d); });
     lobby.onPeers(ch => this._peers(ch.peers));
     await lobby.presence({ name, host: !!host });
     return lobby;
@@ -74,7 +74,7 @@ class Net {
     else if (m.t === 'relay') this.on.relay && this.on.relay(m.from, m.d);
     else this.onSocial && this.onSocial(m);            // friends / presence / party invites (08_social.js)
   }
-  _start(m) { this.started = true; this.inMatch = true; if (m.host) this.host = m.host; this.roomMode = m.mode || this.roomMode; this.on.start && this.on.start(m); }
+  _start(m) { this.map = m.map || 'majlis'; this.started = true; this.inMatch = true; if (m.host) this.host = m.host; this.roomMode = m.mode || this.roomMode; this.on.start && this.on.start(m); }
   _tx(o) { if (this.mode === 'ws' && this.connected) this.ws.send(JSON.stringify(o)); }
   tx(o) { this._tx(o); }
   meta() { return { name: Profile.d.name, lv: Profile.level().level, look: Profile.d.equip }; }
@@ -96,8 +96,8 @@ class Net {
   leaveRoom() { this.inMatch = false; this.inRoom = false; this.code = ''; this.list = []; this.started = false; if (this.mode === 'ws') this._tx({ t: 'leave' }); else this.leave(); }
   setMode(mode) { this.roomMode = mode; if (this.mode === 'room') { this.send({ k: 'rmode', mode }); this.on.room && this.on.room({}); } else this._tx({ t: 'mode', mode }); }
   start() {
-    if (this.mode === 'room') { const list = this.list.map(p => ({ id: p.id, name: p.name })); this.send({ k: 'start', list, mode: this.roomMode }); this._start({ list, mode: this.roomMode, host: this.id }); return; }
-    this._tx({ t: 'start' });
+    if (this.mode === 'room') { const list = this.list.map(p => ({ id: p.id, name: p.name })); const map = Maps.resolve(Profile.d.map); this.send({ k: 'start', list, mode: this.roomMode, map }); this._start({ list, mode: this.roomMode, map, host: this.id }); return; }
+    this._tx({ t: 'start', map: Profile.d.map });
   }
   backToLobby() { this.inMatch = false; this.started = false; if (this.mode === 'ws') this._tx({ t: 'lobby' }); }
   stats() { this._tx({ t: 'stats' }); }

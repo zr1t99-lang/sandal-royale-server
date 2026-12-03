@@ -1,5 +1,4 @@
 // Makes mobile/www (the game inside the iPhone app) from ../game.zip — the SAME files the server serves.
-// Also writes the 4 character text parts the game loads (the server makes them on the fly from the .glb).
 // No dependencies:  node build-www.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
@@ -19,21 +18,15 @@ export function unzip(file, out) {
   }
   return names;
 }
-// same split as server.js getParts(): base64 of the .glb in 4 parts, each a multiple of 4 characters
-export function glbParts(buf, n = 4) {
-  const s = buf.toString('base64'); let q = Math.ceil(s.length / n); q += (4 - q % 4) % 4;
-  return Array.from({ length: n }, (_, i) => s.slice(i * q, (i + 1) * q));
-}
+export const MODELS = ['boy', 'grandma', 'uncle', 'girl'].map(k => 'assets/char_' + k + '_v1.glb').concat('assets/prop_camel_v1.glb');
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = dirname(fileURLToPath(import.meta.url)), www = join(dir, 'www');
   rmSync(www, { recursive: true, force: true }); mkdirSync(www);
   const names = unzip(join(dir, '..', 'game.zip'), www);
-  const glb = join(www, 'assets', 'sandal_character_v2.glb');
-  if (!existsSync(glb)) { console.error('::error::game.zip has no assets/sandal_character_v2.glb'); process.exit(1); }
-  glbParts(readFileSync(glb)).forEach((t, i) => writeFileSync(join(www, 'assets', 'sandal_character.b64.' + i + '.txt'), t));
-  rmSync(glb);   // the app only needs the text parts
+  const miss = MODELS.filter(f => !existsSync(join(www, f)));
+  if (miss.length) { console.error('::error::game.zip is missing ' + miss.join(', ')); process.exit(1); }
   const html = readFileSync(join(www, 'index.html'), 'utf8');
   const ext = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]);
   if (ext.length) { console.error('::error::index.html still loads files from the internet: ' + ext.join(', ')); process.exit(1); }
-  console.log('www ready: ' + names.length + ' files from game.zip + 4 character parts');
+  console.log('www ready: ' + names.length + ' files from game.zip');
 }
