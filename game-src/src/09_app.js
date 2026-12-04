@@ -21,6 +21,7 @@ function App() {
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });   // alpha: the menu hero pass is composited over the blurred room backdrop
+      Cosmetics.r = renderer;
     } catch (e) { setError('المتصفح لا يدعم WebGL.'); setLoading(false); return; }
     const qcap = () => Profile.QUALITY[Profile.d.settings.quality] || 2;
     let pr = Math.min(window.devicePixelRatio || 1, qcap());
@@ -57,7 +58,7 @@ function App() {
         const player = new PlayerController(scene, world.spawn.x, world.spawn.z);
         const rig = new ThirdPersonCamera(camera, world.cw); player.combat.camYaw = () => rig.yaw;
         G.current = { renderer, scene, camera, world, player, rig };
-        const mcx = new MenuController(player.combat, renderer, scene, world); try { Social.init(mcx, player.combat); } catch (e) { console.warn('social', e); }
+        const mcx = new MenuController(player.combat, renderer, scene, world); window.__menu = mcx; try { Social.init(mcx, player.combat); } catch (e) { console.warn('social', e); }
         // test hook: advance the simulation without rendering (automated QA runs whole matches in seconds)
         window.__simStep = (secs, step, mx, mz) => { const d = step || 1 / 30; for (let t = 0; t < secs; t += d) { player.update(d, mx || 0, mz || 0, world.cw); } return player.combat.phase; };
         start();

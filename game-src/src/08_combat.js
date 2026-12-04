@@ -15,7 +15,7 @@ const COMBAT = {
   botCount: 3,
   bot: { on: true, near: 3.0, far: 5.6, throwMin: 1.5, throwMax: 3.0 }
 };
-const BOT_NAMES = ['سالم', 'فهد', 'ناصر', 'مشعل', 'بوخالد'];
+const BOT_NAMES = ['أم فهد', 'بو مشعل', 'دانة', 'سالم', 'أم ناصر'];      // same order as BOT_LOOKS (grandma, uncle, girl, boy, grandma)
 const DOWN_CLIPS = { fall: 1, fly: 1, arise: 1, ko: 1 };
 // hit reactions: random looks, always the same length. light = stays standing (0.8 s), heavy = knocked over and gets back up (~3 s)
 const HIT_LIGHT = [{ key: 'hit', t0: 0, t1: 1.2, rate: 1.5 }, { key: 'slap', t0: 0.25, t1: 1.45, rate: 1.5 }, { key: 'zap', t0: 0.3, t1: 1.5, rate: 1.5 }];

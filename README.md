@@ -42,7 +42,7 @@ To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commi
 - No Python on the dev PC: `game-src/make_zip.ps1` does the same job as `make_zip.py`.
 
 ## Characters, locker, shop and maps (December 2026)
-- **Characters**: boy, grandma (أم الكل), uncle (أبو عضلات), girl (المشاغبة). Models and moves come from Meshy; one `game-src/assets/char_<id>_v1.glb` each, listed in `CHARS` (`08_char_c_glb.js`). All use the same skeleton and clip names. Outfit colours are done in `08_cosmetics.js`.
+- **Characters**: boy (حمّود), grandma (أمي العودة), uncle (عمّي جاسم), girl (نوّير). Models and moves come from Meshy; one `game-src/assets/char_<id>_v1.glb` each, listed in `CHARS` (`08_char_c_glb.js`). All use the same skeleton and clip names. Outfit colours are done in `08_cosmetics.js`.
 - **Locker «خزانتي» and shop**: `08_shop_a_css.js` (look), `08_shop_b_stage.js` (the 3D stage), `08_shop_c_pages.js` (pages). Item pictures are `game-src/ui/shop/<category>_<key>.webp`, taken from the real 3D items.
 - **Maps**: `08_maps.js` switches the map (it swaps the contents of the one collision world and of `ROOM`). `majlis` = the room, `camp` = «الكشتة» (`07_zcamp.js`, built when first needed). The waiting room has the map button; online, the server sends the map with `start`. In the camp a sand storm bends flying sandals; it depends only on the fight clock, so every player gets the same wind.
 - **No country flag or landmark** is shown anywhere in the game: it is for the whole Gulf. (The unshipped originals in `game-src/art/src` still have the old flag.)

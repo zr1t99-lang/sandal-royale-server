@@ -6,10 +6,10 @@
    Foot-slide control: clip ground speeds are measured from the foot bones at load, the gait phase is driven by the
    controller's real ground speed, and every clip's Hips x/z is pinned to the standing position (gameplay owns movement). */
 const CHARS = {            // h = height in metres. Height is looks only: the collision capsule and the hitbox are the same for everyone
-  boy:     { name: 'ولد الخليج',  file: 'assets/char_boy_v1.glb',     h: 1.55, walk: 'walking',      def: 'white' },
-  grandma: { name: 'أم الكل',     file: 'assets/char_grandma_v1.glb', h: 1.50, walk: 'penguin_walk', def: 'g_base' },
-  uncle:   { name: 'أبو عضلات',   file: 'assets/char_uncle_v1.glb',   h: 1.62, walk: 'walking',      def: 'u_base' },
-  girl:    { name: 'المشاغبة',    file: 'assets/char_girl_v1.glb',    h: 1.46, walk: 'walking',      def: 'k_base' }
+  boy:     { name: 'حمّود',  file: 'assets/char_boy_v1.glb',     h: 1.55, walk: 'walking',      def: 'white' },
+  grandma: { name: 'أمي العودة',     file: 'assets/char_grandma_v1.glb', h: 1.50, walk: 'penguin_walk', def: 'g_base' },
+  uncle:   { name: 'عمّي جاسم',   file: 'assets/char_uncle_v1.glb',   h: 1.62, walk: 'walking',      def: 'u_base' },
+  girl:    { name: 'نوّير',    file: 'assets/char_girl_v1.glb',    h: 1.46, walk: 'walking',      def: 'k_base' }
 };
 const CHAR_ORDER = ['boy', 'grandma', 'uncle', 'girl'];
 const GLB_CLIPS = {              // logical key -> clip name inside every .glb ('walk' comes from CHARS)

@@ -46,39 +46,83 @@ const Cosmetics = {
     if (char.setModel) char.setModel(CHARS[L.char] ? L.char : 'boy');
     if (char.ready && char.mode !== 'loading') this._apply(char);
   },
-  soot(char, on) { if (!char) return; char._soot = !!on; if (char._cos) char._cos.uSoot.value = on ? 1 : 0; else if (on) { char._lookDirty = true; this._apply(char); } },
+  soot(char, on) { if (!char) return; char._soot = !!on; if (char._cos) char._cos.m.color.setScalar(on ? 0.28 : 1); else if (on) { char._lookDirty = true; this._apply(char); } },
+  // Outfit colours are painted into a copy of the character's picture (once per colour, kept), so the character is always drawn
+  // with the standard material. An earlier version recoloured inside a custom shader; iPhones drew those characters black.
   _apply(char) {
     char._lookDirty = false;
     if (!char.skinned || char.failed) return;
     const L = char._look || {}, sk = char.skinned, id = char.charId;
-    if (!char._cos) {
-      if (id === 'boy' && !this.mask) this._buildMask(sk);
-      if (!this._black) { this._black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); this._black.needsUpdate = true; }
-      const R = OUTFIT_RANGE[id] || [0, 0.01, 2];
-      const m = sk.material.clone(), u = char._cos = { uTint: { value: new THREE.Color(1, 1, 1) }, uOn: { value: 0 }, uMask: { value: id === 'boy' ? this.mask : this._black }, uSoot: { value: 0 }, uHue: { value: new THREE.Vector3(R[0], R[1], R[2]) }, uShift: { value: new THREE.Vector3(0, 1, 1) } };
-      m.onBeforeCompile = sh => {
-        Object.assign(sh.uniforms, u);
-        sh.fragmentShader = 'uniform vec3 uTint;uniform float uOn;uniform sampler2D uMask;uniform float uSoot;uniform vec3 uHue;uniform vec3 uShift;\n' +
-          'vec3 srHsv(vec3 c){float M=max(c.r,max(c.g,c.b));float N=min(c.r,min(c.g,c.b));float D=M-N;float H=0.;if(D>0.0001){if(M==c.r)H=(c.g-c.b)/D;else if(M==c.g)H=2.+(c.b-c.r)/D;else H=4.+(c.r-c.g)/D;H=fract(H/6.+1.);}return vec3(H,M>0.0001?D/M:0.,M);}\n' +      // plain version: the usual branch-free one gave wrong hues with some shader compilers
-          'vec3 srRgb(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}\n' +
-          sh.fragmentShader.replace('#include <map_fragment>',
-          '#ifdef USE_MAP\n vec4 texelColor = texture2D( map, vUv );\n texelColor = mapTexelToLinear( texelColor );\n' +
-          ' float mk = texture2D( uMask, vUv ).r; float lo = min(texelColor.r, min(texelColor.g, texelColor.b)); float hi = max(texelColor.r, max(texelColor.g, texelColor.b));\n' +
-          ' float wh = smoothstep(0.42, 0.62, lo) * (1.0 - smoothstep(0.10, 0.22, hi - lo));\n' +
-          ' if (uOn > 1.5) { vec3 hc = srHsv(texelColor.rgb); float hd = abs(fract(hc.x - uHue.x + 0.5) - 0.5);\n' +
-          '  float hw = (1.0 - smoothstep(uHue.y * 0.75, uHue.y, hd)) * smoothstep(uHue.z - 0.12, uHue.z, hc.y) * smoothstep(0.04, 0.10, hc.z);\n' +
-          '  vec3 nc = srRgb(vec3(fract(hc.x + uShift.x), clamp(hc.y * uShift.y, 0.0, 1.0), clamp(hc.z * uShift.z, 0.0, 1.0))); texelColor.rgb = mix(texelColor.rgb, nc, hw); }\n' +
-          ' else texelColor.rgb = mix(texelColor.rgb, texelColor.rgb * uTint, mk * wh * uOn);\n' +
-          ' texelColor.rgb *= mix(1.0, 0.28, uSoot);\n' + ' diffuseColor *= texelColor;\n#endif');
-      };
-      m.customProgramCacheKey = () => 'sr-cos-v3';
-      sk.material = m;
-    }
-    const u = char._cos;
-    if (id === 'boy') { const t = THOBE_TINT[L.thobe]; u.uOn.value = t ? 1 : 0; if (t) u.uTint.value.setRGB(t[0], t[1], t[2]); }
-    else { const s = OUTFIT_SHIFT[L.thobe], ok = s && L.thobe.slice(0, 2) === CHARS[id].def.slice(0, 2); u.uOn.value = ok ? 2 : 0; if (ok) u.uShift.value.set(s[0], s[1], s[2]); }
-    u.uSoot.value = char._soot ? 1 : 0;
+    if (!char._cos) { const base = sk.material, m = this._material(base); char._cos = { m, base }; sk.material = m; }
+    const C = char._cos, m = C.m, key = this._outfitKey(id, L.thobe), tex = key ? this._recolor(char, C.base.map, key) : C.base.map;
+    m.map = tex;
+    m.color.setScalar(char._soot ? 0.28 : 1);
     this._wear(char, 'acc', L.acc, GLASSES); this._wear(char, 'hat', L.hat, HATS);
+    this._check(char);
+  },
+  _outfitKey(id, thobe) { if (id === 'boy') return THOBE_TINT[thobe] ? thobe : null; return OUTFIT_SHIFT[thobe] && thobe.slice(0, 2) === CHARS[id].def.slice(0, 2) ? thobe : null; },
+  // _lvl: 0 = the full material, 1 = without the bump picture, 2 = the simplest lit material (see _check)
+  _lvl: 0, _okIds: {},
+  _material(base) {
+    if (this._lvl >= 2) { const m = new THREE.MeshLambertMaterial({ map: base.map, skinning: true, side: base.side }); return m; }
+    const m = base.clone(); if (this._lvl >= 1) m.normalMap = null; return m;
+  },
+  _tex: {}, _texOrder: [],
+  _recolor(char, baseTex, key) {
+    const id = char.charId, ck = id + ':' + key; if (this._tex[ck]) return this._tex[ck];
+    const img = baseTex && baseTex.image, W = img && (img.naturalWidth || img.width), H = img && (img.naturalHeight || img.height); if (!W || !H) return baseTex;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); let D;
+    try { x.drawImage(img, 0, 0, W, H); D = x.getImageData(0, 0, W, H); } catch (e) { return baseTex; }
+    const d = D.data, ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    if (id === 'boy') {
+      const t = THOBE_TINT[key]; if (!this._maskCanvas) this._buildMask(char.skinned);
+      const mc = document.createElement('canvas'); mc.width = W; mc.height = H; const mx = mc.getContext('2d'); mx.drawImage(this._maskCanvas, 0, 0, W, H); const M = mx.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < d.length; i += 4) {
+        const mk = M[i]; if (!mk) continue; const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, lo = Math.min(r, g, b), hi = Math.max(r, g, b);
+        const k = mk / 255 * ss(0.42, 0.62, lo) * (1 - ss(0.10, 0.22, hi - lo)); if (k <= 0) continue;
+        d[i] = 255 * r * (1 + (t[0] - 1) * k); d[i + 1] = 255 * g * (1 + (t[1] - 1) * k); d[i + 2] = 255 * b * (1 + (t[2] - 1) * k);
+      }
+    } else {
+      const R = OUTFIT_RANGE[id], S = OUTFIT_SHIFT[key], fr = v => v - Math.floor(v);
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn; if (dl <= 0.0001 || mx <= 0.04) continue;
+        let h = mx === r ? (g - b) / dl : mx === g ? 2 + (b - r) / dl : 4 + (r - g) / dl; h = fr(h / 6 + 1); const sat = dl / mx;
+        const hd = Math.abs(fr(h - R[0] + 0.5) - 0.5), w = (1 - ss(R[1] * 0.75, R[1], hd)) * ss(R[2] - 0.12, R[2], sat) * ss(0.04, 0.10, mx); if (w <= 0) continue;
+        const nh = fr(h + S[0]), ns = Math.min(1, Math.max(0, sat * S[1])), nv = Math.min(1, Math.max(0, mx * S[2]));
+        const ch = o => { const q = Math.min(1, Math.max(0, Math.abs(fr(nh + o) * 6 - 3) - 1)); return nv * (1 + (q - 1) * ns); };
+        d[i] = 255 * (r + (ch(1) - r) * w); d[i + 1] = 255 * (g + (ch(2 / 3) - g) * w); d[i + 2] = 255 * (b + (ch(1 / 3) - b) * w);
+      }
+    }
+    x.putImageData(D, 0, 0);
+    const tex = new THREE.CanvasTexture(c); ['flipY', 'wrapS', 'wrapT', 'encoding', 'anisotropy', 'minFilter', 'magFilter'].forEach(k => { tex[k] = baseTex[k]; }); tex.needsUpdate = true;
+    this._tex[ck] = tex; this._texOrder.push(ck);
+    if (this._texOrder.length > 10) { const o = this._texOrder.shift(), t = this._tex[o]; delete this._tex[o]; t.dispose(); }      // a picture still worn by somebody is simply sent to the GPU again
+    return tex;
+  },
+  // Safety net, once per character model: draw the character alone under a plain light and look at the picture. If it comes out
+  // nearly black on this device, step down to a simpler material (no bump picture, then the simplest lit material) and try again.
+  _check(char) {
+    const r = this.r, id = char.charId; if (!r || this._okIds[id] || this._checking || !char.root) return;
+    const lum = this._lum(char); if (lum < 0) return;
+    if (lum >= 26 || this._lvl >= 2) { this._okIds[id] = 1; if (this._lvl) console.warn('character material level', this._lvl, 'brightness', lum); return; }
+    console.warn('character ' + id + ' drew too dark (' + lum.toFixed(1) + '), using a simpler material'); this._lvl++; this._okIds = {};
+    char.skinned.material = char._cos.base; char._cos.m.dispose(); char._cos = null; this._apply(char);
+  },
+  _lum(char) {
+    const r = this.r, top = char.root, sk = char.skinned, m = sk.material; this._checking = true;
+    try {
+      const T = this._t || (this._t = (() => { const sc = new THREE.Scene(), h = new THREE.HemisphereLight(0xffffff, 0xbbbbbb, 1), d = new THREE.DirectionalLight(0xffffff, 0.8), cam = new THREE.OrthographicCamera(-1.3, 1.3, 1.3, -1.3, 0.1, 30);
+        sc.add(h); sc.add(d); h.layers.enableAll(); d.layers.enableAll(); cam.layers.enableAll(); return { sc, d, cam, rt: new THREE.WebGLRenderTarget(40, 40), px: new Uint8Array(40 * 40 * 4), col: new THREE.Color() }; })());
+      const par = top.parent, vis = top.visible, mp = m.map, col = m.color.getHex(), pos = top.position.clone(), rot = top.rotation.y, sc = top.scale.clone();
+      top.visible = true; m.map = char._cos.base.map; m.color.setScalar(1); top.position.set(0, 0, 0); top.rotation.y = 0; top.scale.setScalar(1); T.sc.add(top);
+      T.cam.position.set(0, 1, 6); T.cam.lookAt(0, 1, 0); T.d.position.set(0.5, 2, 6);
+      const rt0 = r.getRenderTarget(), a0 = r.getClearAlpha(); r.getClearColor(T.col);
+      r.setRenderTarget(T.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(T.sc, T.cam); r.readRenderTargetPixels(T.rt, 0, 0, 40, 40, T.px);
+      r.setRenderTarget(rt0); r.setClearColor(T.col, a0);
+      T.sc.remove(top); if (par) par.add(top); top.visible = vis; m.map = mp; m.color.setHex(col); top.position.copy(pos); top.rotation.y = rot; top.scale.copy(sc);
+      let n = 0, s = 0; const p = T.px; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { n++; s += 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; }
+      return n > 12 ? s / n : -1;
+    } catch (e) { return -1; } finally { this._checking = false; }
   },
   _wear(char, slot, key, table) {
     const A = char._acc || (char._acc = {}), cur = A[slot];
@@ -109,7 +153,6 @@ const Cosmetics = {
       if (++n % 1500 === 0) { x.fill(); x.stroke(); x.beginPath(); }
     }
     x.fill(); x.stroke();
-    const tex = this.mask = new THREE.CanvasTexture(c); tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     this._maskCanvas = c;
   },
   NECK_Y: 1.2
