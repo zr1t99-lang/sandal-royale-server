@@ -239,7 +239,7 @@ class MenuController {
     const css = document.createElement('style'); css.textContent = MENU_CSS; document.head.appendChild(css);
     const root = document.getElementById('root');
     const m = this.el = document.createElement('div'); m.id = 'menu2';
-    const IMG = { main: 'art/L/main.jpg?v=2', game: 'art/L/game.jpg?v=2', room: 'art/L/room.jpg?v=2', match: 'art/L/loading.jpg?v=2' };
+    const IMG = { main: 'art/L/main.jpg?v=3', game: 'art/L/game.jpg?v=2', room: 'art/L/room.jpg?v=2', match: 'art/L/loading.jpg?v=2' };
     const WIDE = { main: 'ui/wide/main_wide.jpg?v=2', game: 'ui/wide/game_wide.jpg?v=2', room: 'ui/wide/room_wide.jpg?v=2', match: 'ui/wide/loading_wide.jpg?v=2' };
     const hits = s => HITS.filter(h => h[0] === s).map(h => '<button class="hit" data-act="' + h[1] + '" aria-label="' + h[6] + '" style="' + PX(h[2], h[3], h[4], h[5]) + '"></button>').join('');
     const num = (k, cx, cy, w) => '<div class="tx num" data-k="' + k + '" style="' + PX(cx - w, cy - 28, cx, cy + 28) + '"><span></span></div>';

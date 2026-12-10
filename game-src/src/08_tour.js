@@ -48,7 +48,9 @@ const TOUR_CSS = `
 .sr-fc .dot{position:absolute;top:calc(var(--u)*-10);right:calc(var(--u)*-10);width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;background:#ff3a3a;border:calc(var(--u)*3) solid #fff;font:900 calc(var(--u)*18)/calc(var(--u)*24) sans-serif;color:#fff}
 .trow{display:flex;gap:calc(var(--m)*10);overflow-x:auto;padding:calc(var(--m)*6) calc(var(--m)*2) calc(var(--m)*10);scroll-snap-type:x mandatory;direction:rtl}
 .tcard{flex:0 0 calc(var(--m)*150);scroll-snap-align:center;border-radius:calc(var(--m)*16);padding:calc(var(--m)*4);background:linear-gradient(var(--c1),var(--c2));box-shadow:0 calc(var(--m)*4) 0 rgba(0,0,0,.35);position:relative;text-align:center;color:#fff}
-.tcard .pic{height:calc(var(--m)*86);border-radius:calc(var(--m)*12);background:#2a1630 center/cover no-repeat;position:relative;overflow:hidden}
+.thd{display:flex;align-items:center;gap:calc(var(--m)*6);direction:rtl}.thd h2{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*6)}.thd h2 img{height:1.6em}.thd .gold.sm{margin:0;padding:0 calc(var(--m)*10);height:calc(var(--m)*32);min-width:0}.thd .tbal{margin:0}
+.tsub{margin:calc(var(--m)*2) 0 0;font-size:calc(var(--m)*11);opacity:.85}
+.tcard .pic{height:calc(var(--m)*62);border-radius:calc(var(--m)*12);background:#2a1630 center/cover no-repeat;position:relative;overflow:hidden}
 .tcard .pic span{position:absolute;bottom:calc(var(--m)*4);inset-inline:0;font-weight:900;font-size:calc(var(--m)*13);text-shadow:0 1px 3px #000}
 .tcard.t3,.tcard.t4{box-shadow:0 0 calc(var(--m)*14) var(--c1),0 calc(var(--m)*4) 0 rgba(0,0,0,.35)}
 .tcard.t4::before{content:'';position:absolute;inset:calc(var(--m)*-3);border-radius:inherit;background:conic-gradient(from 0deg,#ff3a2a,#ffd23a,#ff3a2a,#7a0d18,#ff3a2a);z-index:-1;animation:srspin 3s linear infinite}
@@ -75,6 +77,13 @@ const TOUR_CSS = `
 .larr{align-self:center;font-size:calc(var(--m)*20);color:#ffd23a}
 .lfoot{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*5);font-weight:900;font-size:calc(var(--m)*15)}
 .mlink{background:none;border:0;color:#ffe9a8;text-decoration:underline;font-weight:800;font-size:calc(var(--m)*13);margin-top:calc(var(--m)*6);cursor:pointer}
+.e2row{display:flex;gap:calc(var(--m)*10);justify-content:center;margin:calc(var(--m)*8) 0 calc(var(--m)*4)}
+.e2{flex:0 1 calc(var(--m)*170);display:flex;flex-direction:column;align-items:center;gap:calc(var(--m)*2);border-radius:calc(var(--m)*16);padding:calc(var(--m)*6) calc(var(--m)*8) calc(var(--m)*8);background:linear-gradient(#ffb43a,#c0620a);box-shadow:0 calc(var(--m)*4) 0 rgba(0,0,0,.35);color:#fff}
+.e2.ad{background:linear-gradient(#a45af0,#5a1aa8)}
+.e2 img{height:calc(var(--m)*58);width:auto;filter:drop-shadow(0 calc(var(--m)*3) 0 rgba(0,0,0,.3))}
+.e2 b{font-size:calc(var(--m)*17);text-shadow:0 2px 0 rgba(0,0,0,.35)}.e2 small{font-size:calc(var(--m)*11);opacity:.92}
+.e2>div{width:100%;margin-top:calc(var(--m)*4);min-height:calc(var(--m)*36);display:flex;align-items:center;justify-content:center}
+.e2 .gold{position:static;width:100%;margin:0;height:calc(var(--m)*36);font-size:calc(var(--m)*16)}
 .ecard{display:flex;align-items:center;gap:calc(var(--m)*10);border-radius:calc(var(--m)*14);padding:calc(var(--m)*8) calc(var(--m)*10);margin:calc(var(--m)*6) 0;background:linear-gradient(#3a86d8,#1a4a98);color:#fff;direction:rtl;text-align:start}
 .ecard.ad{background:linear-gradient(#3fae3a,#1a6a2a)}
 .ecard .ci,.ecard .tv{width:calc(var(--m)*44);height:calc(var(--m)*44);font-size:calc(var(--m)*36);flex:none;object-fit:contain;text-align:center;line-height:1}
@@ -159,7 +168,7 @@ const Tour = {
     const html = coinImg() + '<span>' + txt + '</span>' + (ready ? '<span class="dot">!</span>' : ''); if (h._h !== html) { h._h = html; h.innerHTML = html; }
     const e = m.mcard && m.modal.classList.contains('on') && m.mcard.querySelector('[data-v=hourst]'); if (e) e.innerHTML = this._hourBtn();
   },
-  _hourBtn() { if (this.hourReady()) return '<button class="gold" data-act="hour">خذ +' + HOUR_COINS + '</button>'; const s = Math.ceil((HOUR_MS - (Date.now() - this.d().hourAt)) / 1000); return '<b style="font-size:calc(var(--m)*18)">⏳ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '</b>'; },
+  _hourBtn() { if (this.hourReady()) return '<button class="gold" data-act="hour">خذ <bdi dir="ltr">+' + HOUR_COINS + '</bdi></button>'; const s = Math.ceil((HOUR_MS - (Date.now() - this.d().hourAt)) / 1000); return '<b style="font-size:calc(var(--m)*18)">⏳ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '</b>'; },
   claimHour(menu, el) {
     if (!this.hourReady()) { menu.toast('العملات الجاية بعد شوي ⏳'); return; }
     const d = this.d(); d.coins += HOUR_COINS; d.hourAt = Date.now(); Profile.save(); SR_AUDIO.sfx('coin');
@@ -170,10 +179,10 @@ const Tour = {
     else menu._sync();
   },
   openEarn(menu) {
-    menu._modal('<h2>عملات مجانية</h2><div class="tbal">رصيدك ' + coinImg() + ' ' + Profile.d.coins + '</div>' +
-      '<div class="ecard">' + coinImg() + '<div class="tx"><b>كل ساعة +' + HOUR_COINS + '</b><small>ادخل اللعبة ودوس على العملة. ما تتجمّع، فلا تنساها!</small></div><div data-v="hourst">' + this._hourBtn() + '</div></div>' +
-      '<div class="ecard ad"><span class="tv">📺</span><div class="tx"><b>إعلان = +' + AD_COINS + '</b><small>بأي وقت، بدون انتظار</small></div><button class="gold" data-act="ad">شاهد</button></div>' +
-      '<p class="mnote">والفوز بالبطولات وتحدي الكمبيوتر يجيب لك عملات أكثر.</p><button class="gold sm" data-act="close">رجوع</button>', true);
+    menu._modal('<h2>عملات مجانية</h2><div class="tbal">رصيدك ' + coinImg() + ' ' + Profile.d.coins + '</div><div class="e2row">' +
+      '<div class="e2 hr"><img alt="" src="ui/menu/ic_hour.webp"><b>كل ساعة <bdi dir="ltr">+' + HOUR_COINS + '</bdi></b><small>ما تتجمّع، فلا تنساها!</small><div data-v="hourst">' + this._hourBtn() + '</div></div>' +
+      '<div class="e2 ad"><img alt="" src="ui/menu/ic_ad.webp"><b>شاهد إعلان <bdi dir="ltr">+' + AD_COINS + '</bdi></b><small>بأي وقت، بدون انتظار</small><div><button class="gold" data-act="ad">شاهد ▶</button></div></div>' +
+      '</div><button class="gold sm" data-act="close">رجوع</button>', true);
   },
   // Placeholder ad: the real ad network (AdMob in the iPhone app) is not set up yet, so this shows the game's own ad for 15 s.
   openAd(menu) {
@@ -212,8 +221,8 @@ const Tour = {
       return '<div class="tcard t' + i + '" style="--c1:' + T.c1 + ';--c2:' + T.c2 + '"><div class="pic" style="background-image:url(' + (M.pic || '') + ')"><span>📍 ' + (M.name || '') + '</span></div>' + (q[i] ? '<span class="wq">🟢 ' + q[i] + ' ينتظر</span>' : '') +
         '<h3>' + T.name + '</h3><div class="fee">الدخولية ' + T.fee + '</div><div class="pz">' + coinImg() + (T.fee * 2) + '</div>' +
         '<button class="gold' + (ok ? '' : ' off') + '" data-act="tjoin" data-t="' + i + '">' + (ok ? 'العب' : '🔒 تحتاج ' + (T.fee - c)) + '</button></div>'; };
-    menu._modal('<h2>🏆 بطولة سولو</h2><p style="margin:0">1 ضد 1 مع لاعب حقيقي. كل واحد يدفع الدخولية، والفايز ياخذ الضعف.</p><div class="tbal">رصيدك ' + coinImg() + ' ' + c + '</div>' +
-      '<div class="trow">' + TOURS.map(card).join('') + '</div><div class="mbtns"><button class="gold sm" data-act="earn">عملات مجانية</button><button class="gold sm" data-act="close">رجوع</button></div>', true);
+    menu._modal('<div class="thd"><button class="gold sm" data-act="close">رجوع</button><h2><img alt="" src="ui/menu/ic_cup.webp"> أونلاين</h2><div class="tbal">' + coinImg() + ' ' + c + '</div><button class="gold sm" data-act="earn">+ عملات</button><button class="gold sm" data-act="friends">👥</button></div><p class="tsub">1 ضد 1 مع لاعب حقيقي · كل واحد يدفع الدخولية والفايز ياخذ الضعف</p>' +
+      '<div class="trow">' + TOURS.map(card).join('') + '</div>', true);
     // who is searching right now (server stats), shown on the cards
     if (!menu._tqAsk) { menu._tqAsk = true; const n = new Net(); n.on.room = m => { if (m && m.tour) { menu._tq = m.tour; if (menu.mcard.querySelector('.trow')) { const st = menu.mcard.querySelector('.trow').scrollLeft; this.openTours(menu); menu.mcard.querySelector('.trow').scrollLeft = st; } } n.leave(); }; n.connect().then(() => n.stats()).catch(() => { }).finally(() => setTimeout(() => { menu._tqAsk = false; }, 20000)); }
   },
