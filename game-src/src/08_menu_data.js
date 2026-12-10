@@ -115,7 +115,7 @@ const ACHIEVEMENTS = [
   { id: 'wins10', t: 'عشرة انتصارات', d: 'اربح 10 مباريات', coins: 300 },
   { id: 'hits100', t: 'يد من ذهب', d: '100 ضربة نعال', coins: 250 },
   { id: 'dodge25', t: 'ملك التفادي', d: 'تفادى 25 نعال', coins: 150 },
-  { id: 'flawless', t: 'ولا خدش', d: 'اربح حرب النعال بدون ما تخسر قلب', coins: 200 },
+  { id: 'flawless', t: 'ولا خدش', d: 'اربح حرب النعال وصحتك كاملة', coins: 200 },
   { id: 'hot_win', t: 'ما يحترق', d: 'اربح النعال الحار', coins: 150 },
   { id: 'rain_win', t: 'سيد المطر', d: 'اربح مطر النعال', coins: 150 },
   { id: 'gold15', t: 'جامع الذهب', d: '15 نقطة في مباراة النعال الذهبي', coins: 200 },
@@ -125,7 +125,7 @@ const ACHIEVEMENTS = [
 const Profile = {
   d: null,
   defaults() {
-    return { name: 'اللاعب', coins: 0, gems: 0, xp: 0, matches: 0, wins: 0, players: 4, mode: 'classic', map: 'random',
+    return { name: 'اللاعب', coins: 50, gems: 0, xp: 0, matches: 0, wins: 0, players: 4, mode: 'classic', map: 'random',
       settings: { quality: 'high', lockPref: false, music: 70, sfx: 80, diff: 'normal', vibrate: true, shake: true },
       stats: { throws: 0, hits: 0, dodges: 0, elims: 0, gold: 0, bestGold: 0, bestRain: 0, streak: 0, bestStreak: 0, modes: {} },
       ach: {}, daily: { day: '', list: [] }, owned: Object.assign({}, ...SHOP_ITEMS.filter(x => !x.price).map(x => ({ [x.id]: 1 }))),
@@ -173,11 +173,11 @@ const Profile = {
     }
     return this.d.daily.list.map(x => Object.assign({}, DAILY_POOL.find(p => p.id === x.id), x));
   },
-  _ach(id, news) { if (this.d.ach[id]) return; const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return; this.d.ach[id] = Date.now(); this.d.coins += a.coins; news.push('إنجاز: ' + a.t + ' (+' + a.coins + ')'); },
+  _ach(id, news) { if (this.d.ach[id]) return; const a = ACHIEVEMENTS.find(x => x.id === id); if (!a) return; this.d.ach[id] = Date.now(); this.d.xp += a.coins; news.push('إنجاز: ' + a.t + ' (+' + a.coins + ' XP)'); },
   // r: { mode, won, opponents, stats:{throws,hits,dodges,elims,gold}, score, flawless, survived, rank }
   finishMatch(r) {
     const d = this.d, S = d.stats, st = r.stats || {}, news = [], lv0 = this.level();
-    const coins = 20 + 8 * r.opponents + (r.won ? 60 : 0) + Math.min(30, (st.hits || 0) * 3) + (r.mode === 'gold' ? Math.min(40, (r.score || 0) * 2) : 0) + (r.mode === 'rain' ? Math.min(30, Math.floor((r.survived || 0) / 4)) : 0);
+    const coins = 0;      // coins come only from the hourly coin, the ad, the vs-computer ladder and tournaments (08_tour.js)
     const xp = 30 + 5 * r.opponents + (r.won ? 50 : 0) + Math.min(40, (st.hits || 0) * 4) + Math.min(20, (st.dodges || 0) * 3);
     d.coins += coins; d.xp += xp; d.matches++; if (r.won) d.wins++;
     ['throws', 'hits', 'dodges', 'elims', 'gold'].forEach(k => S[k] = (S[k] || 0) + (st[k] || 0));
@@ -192,7 +192,7 @@ const Profile = {
       else if (x.id === 'dodge5') x.prog += st.dodges || 0; else if (x.id === 'hot1' && r.mode === 'hot' && r.won) x.prog++;
       else if (x.id === 'rain60' && r.mode === 'rain') x.prog = Math.max(x.prog, Math.round(r.survived || 0)); else if (x.id === 'gold12') x.prog += st.gold || 0;
       else if (x.id === 'modes3') { x.modes = x.modes || []; if (!x.modes.includes(r.mode)) x.modes.push(r.mode); x.prog = x.modes.length; }
-      if (x.prog >= P.goal) { x.prog = P.goal; x.done = true; d.coins += P.coins; news.push('تحدي اليوم: ' + P.t + ' (+' + P.coins + ')'); }
+      if (x.prog >= P.goal) { x.prog = P.goal; x.done = true; d.xp += P.coins; news.push('تحدي اليوم: ' + P.t + ' (+' + P.coins + ' XP)'); }
     });
     // achievements
     if (r.won) this._ach('first_win', news); if (d.wins >= 10) this._ach('wins10', news); if (S.hits >= 100) this._ach('hits100', news); if (S.dodges >= 25) this._ach('dodge25', news);

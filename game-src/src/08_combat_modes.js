@@ -15,12 +15,12 @@ const DIFF = {
   normal: { name: 'عادي', dodge: 0.45, eta: 0.3, throwMul: 1.0, aimErr: 0.38, speed: 2.5, react: 0.3, mistake: 0.15, greed: 0.85, hotWait: 0.9 },
   hard: { name: 'صعب', dodge: 0.66, eta: 0.27, throwMul: 0.78, aimErr: 0.14, speed: 2.75, react: 0.17, mistake: 0.05, greed: 1.0, hotWait: 0.55 }
 };
-const diff = () => DIFF[(window.Profile && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
+const diff = () => DIFF[window.__srDiff || (window.Profile && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
 
 const MODE_INFO = {
-  classic: { name: 'حرب النعال', desc: 'ارم النعال وتفادَ الضربات!', s1: ['heart', 'القلوب', '3'], goal: 'آخر لاعب يبقى', icon: '🩴' },
+  classic: { name: 'حرب النعال', desc: 'ارم النعال وتفادَ الضربات!', s1: ['heart', 'الصحة', '100'], goal: 'آخر لاعب يبقى', icon: '🩴' },
   hot: { name: 'النعال الحار', desc: 'ارمه قبل لا ينفجر فيك!', s1: ['clock', 'المؤقت', '12 ث'], goal: 'آخر لاعب يبقى', icon: '🔥' },
-  rain: { name: 'مطر النعال', desc: 'شرد من النعال الطايحة!', s1: ['heart', 'القلوب', '3'], goal: 'آخر لاعب يبقى', icon: '☔' },
+  rain: { name: 'مطر النعال', desc: 'شرد من النعال الطايحة!', s1: ['heart', 'الصحة', '100'], goal: 'آخر لاعب يبقى', icon: '☔' },
   gold: { name: 'النعال الذهبي', desc: 'اجمع الذهب وانعل خصومك!', s1: ['clock', 'المدة', '1:15'], goal: 'أعلى نقاط', icon: '👑' }
 };
 const MODE_ORDER = ['classic', 'hot', 'rain', 'gold'];

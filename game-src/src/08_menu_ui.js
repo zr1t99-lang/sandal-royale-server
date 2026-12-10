@@ -212,12 +212,12 @@ const PC = (cx, cy, w, h) => PX(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
 const HEART_SVG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.3 3.2 12.6a5.7 5.7 0 0 1 8-8.1l.8.8.8-.8a5.7 5.7 0 0 1 8 8.1z"/></svg>';
 // every button of the four screens: [screen, act, x0, y0, x1, y1, aria-label]
 const HITS = [
-  ['main', 'rename', 28, 40, 448, 182, 'الملف الشخصي'], ['main', 'soon', 1566, 42, 1644, 112, 'إضافة عملات'], ['main', 'soon', 1566, 122, 1644, 196, 'إضافة جواهر'],
+  ['main', 'rename', 28, 40, 448, 182, 'الملف الشخصي'], ['main', 'earn', 1566, 42, 1644, 112, 'عملات مجانية'], ['main', 'soon', 1566, 122, 1644, 196, 'إضافة جواهر'],
   ['main', 'play', 1000, 345, 1515, 520, 'العب'], ['main', 'online', 988, 532, 1240, 692, 'أونلاين والأصدقاء'], ['main', 'chars', 1254, 546, 1512, 692, 'الشخصيات'],
   ['main', 'board', 984, 700, 1246, 862, 'الترتيب'], ['main', 'shop', 1254, 706, 1522, 862, 'المتجر'],
-  ['game', 'back', 36, 32, 158, 150, 'رجوع'], ['game', 'soon', 1566, 26, 1636, 100, 'إضافة عملات'], ['game', 'soon', 1566, 106, 1636, 180, 'إضافة جواهر'],
+  ['game', 'back', 36, 32, 158, 150, 'رجوع'], ['game', 'earn', 1566, 26, 1636, 100, 'عملات مجانية'], ['game', 'soon', 1566, 106, 1636, 180, 'إضافة جواهر'],
   ['game', 'mode-', 92, 528, 160, 628, 'الطور السابق'], ['game', 'mode+', 828, 528, 892, 628, 'الطور التالي'], ['game', 'gstart', 936, 700, 1506, 846, 'ابدأ اللعب'],
-  ['room', 'back', 36, 24, 154, 140, 'رجوع'], ['room', 'soon', 1578, 14, 1650, 92, 'إضافة عملات'], ['room', 'soon', 1578, 98, 1650, 176, 'إضافة جواهر'],
+  ['room', 'back', 36, 24, 154, 140, 'رجوع'], ['room', 'earn', 1578, 14, 1650, 92, 'عملات مجانية'], ['room', 'soon', 1578, 98, 1650, 176, 'إضافة جواهر'],
   ['room', 'char', 290, 260, 540, 760, 'غيّر شكلك'], ['room', 'rename', 262, 806, 578, 892, 'تعديل الاسم'], ['room', 'char-', 128, 505, 232, 608, 'الشخصية السابقة'], ['room', 'char+', 560, 505, 664, 608, 'الشخصية التالية'],
   ['room', 'step-', 726, 512, 796, 592, 'أقل'], ['room', 'step+', 902, 512, 972, 592, 'أكثر'], ['room', 'rstart', 750, 680, 1462, 862, 'ابدأ المباراة']
 ];
@@ -298,6 +298,7 @@ class MenuController {
   // ---------- actions ----------
   _act(a, el) {
     if (a === 'play') this.go('game');
+    else if (Tour.act(this, a, el)) return;
     else if (a === 'back') this._back();
     else if (a === 'gstart') this.go('room');
     else if (a === 'rstart') this.startMatchmaking();
@@ -451,9 +452,9 @@ class MenuController {
         '<div class="alist">' + MODE_ORDER.map(k => '<div><span class="ai">' + MODE_INFO[k].icon + '</span><span class="at">' + MODE_INFO[k].name + '<small>' + md(k).m + ' مباراة</small></span><span class="ar">' + md(k).w + ' 🏆</span></div>').join('') + '</div>' +
         '<p class="mnote">هذا سجلّك على هذا الجهاز. الترتيب العالمي يحتاج حسابات أونلاين (غير متوفر بعد).</p>';
     } else if (tab === 'daily') {
-      body = '<div class="alist">' + Profile.daily().map(x => '<div class="' + (x.done ? 'ok' : '') + '"><span class="ai">' + (x.done ? '✅' : '🎯') + '</span><span class="at">' + x.t + '<small>' + Math.min(x.prog, x.goal) + ' / ' + x.goal + '</small><div class="pbar"><i style="width:' + Math.min(100, x.prog / x.goal * 100) + '%"></i></div></span><span class="ar">+' + x.coins + '</span></div>').join('') + '</div><p class="mnote">تتجدد التحديات كل يوم.</p>';
+      body = '<div class="alist">' + Profile.daily().map(x => '<div class="' + (x.done ? 'ok' : '') + '"><span class="ai">' + (x.done ? '✅' : '🎯') + '</span><span class="at">' + x.t + '<small>' + Math.min(x.prog, x.goal) + ' / ' + x.goal + '</small><div class="pbar"><i style="width:' + Math.min(100, x.prog / x.goal * 100) + '%"></i></div></span><span class="ar">+' + x.coins + ' XP</span></div>').join('') + '</div><p class="mnote">تتجدد التحديات كل يوم.</p>';
     } else {
-      body = '<div class="alist">' + ACHIEVEMENTS.map(a => { const ok = P.ach[a.id]; return '<div class="' + (ok ? 'ok' : '') + '"><span class="ai">' + (ok ? '🏅' : '🔒') + '</span><span class="at">' + a.t + '<small>' + a.d + '</small></span><span class="ar">+' + a.coins + '</span></div>'; }).join('') + '</div>';
+      body = '<div class="alist">' + ACHIEVEMENTS.map(a => { const ok = P.ach[a.id]; return '<div class="' + (ok ? 'ok' : '') + '"><span class="ai">' + (ok ? '🏅' : '🔒') + '</span><span class="at">' + a.t + '<small>' + a.d + '</small></span><span class="ar">+' + a.coins + ' XP</span></div>'; }).join('') + '</div>';
     }
     this._modal('<h2>الترتيب والإنجازات</h2><div class="mtabs">' + TABS.map(([k, t]) => '<button data-tab="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' + body + '<button class="gold sm" data-act="close">رجوع</button>', true);
     this.mcard.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { SR_AUDIO.sfx('click'); this.openRecords(b.dataset.tab); }));
@@ -495,8 +496,8 @@ class MenuController {
     document.body.classList.remove('mode-game'); document.body.classList.add('mode-menu');
     this._hideGame(); try { window.__srOrient && window.__srOrient('landscape'); } catch (e) { }
     this.closeModal(); this.go(screen || 'main', true); SR_AUDIO.music('menu');
-    if (this.pendingReward) { const r = this.pendingReward; this.pendingReward = null; const L = [{ t: 'coins', v: r.coins }].concat(r.gems ? [{ t: 'gems', v: r.gems }] : []); if (this.flyTo) this._holdCounters(L);
-      setTimeout(() => { this.toast('+' + r.coins + ' عملة · +' + r.xp + ' XP'); if (this.flyTo) L.forEach((x, i) => setTimeout(() => this.flyTo(x.t, x.v), i * 300)); else this._sync(); }, 700); }
+    if (this.pendingReward) { const r = this.pendingReward; this.pendingReward = null; const L = (r.coins ? [{ t: 'coins', v: r.coins }] : []).concat(r.gems ? [{ t: 'gems', v: r.gems }] : []); if (this.flyTo) this._holdCounters(L);
+      setTimeout(() => { this.toast((r.coins ? '+' + r.coins + ' عملة · ' : '') + '+' + r.xp + ' XP'); if (this.flyTo) L.forEach((x, i) => setTimeout(() => this.flyTo(x.t, x.v), i * 300)); else this._sync(); }, 700); }
   }
   _hideGame() { const c = this.c; c.player.group.visible = false; c.marker.g.visible = false; c.bots.forEach(b => { b.a.group.visible = false; }); if (c.cel) c.cel.hide(); }
   go(name) {
@@ -505,6 +506,7 @@ class MenuController {
     document.body.classList.toggle('scr-match', name === 'match');
     this._sync();
     if (name === 'main' && this._giftButton) this._giftButton();
+    if (name === 'main') Tour.mainButtons(this);
   }
   _sync() { this._mapCard();
     const P = Profile.d, L = Profile.level(), m = this.el, f = n => n.toLocaleString('en-US');

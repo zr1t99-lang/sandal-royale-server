@@ -4,7 +4,8 @@
    Feedback: FX particles + shake (08_fx.js), procedural audio (08_audio.js), vibration where supported.
    UI is plain DOM (outside React) so it can never interfere with the joystick / touch-camera handlers. */
 const COMBAT = {
-  hearts: 3,
+  hearts: 6,            // hits to knock out (shown as a 100 HP health bar: ~17 per hit)
+  maxHP: 100,
   aimLead: 1.0,       // 1 = full target leading for the player's auto-aim (walking can't dodge it; only the timed crouch can)
   throwSpeed: 9.5, gravity: 6, aimY: 1.3,        // sandal is aimed at upper-body height
   hitRadius: 0.4, standTop: 1.55, crouchTop: 1.1,  // hitbox: standing 0..1.55 m, fully crouched 0..1.1 m (sandal flies ~1.3 m at the target)
@@ -15,6 +16,7 @@ const COMBAT = {
   botCount: 3,
   bot: { on: true, near: 3.0, far: 5.6, throwMin: 1.5, throwMax: 3.0 }
 };
+const hpOf = h => Math.round(Math.max(0, h) / COMBAT.hearts * COMBAT.maxHP);
 const BOT_NAMES = ['أم فهد', 'بو مشعل', 'دانة', 'سالم', 'أم ناصر'];      // same order as BOT_LOOKS (grandma, uncle, girl, boy, grandma)
 const DOWN_CLIPS = { fall: 1, fly: 1, arise: 1, ko: 1 };
 // hit reactions: random looks, always the same length. light = stays standing (0.8 s), heavy = knocked over and gets back up (~3 s)
@@ -113,7 +115,7 @@ class Combat {
   }
 
   // ---------- helpers ----------
-  _wire(f) { f.char.onEvent = n => { if (n === 'release') this._release(f); }; f.char.onDodgeEnd = () => { f.dodgeCD = COMBAT.dodgeCooldown; }; }
+  _wire(f) { f.char.onEvent = n => { if (n === 'release') this._release(f); }; f.char.onDodgeEnd = () => { f.dodgeCD = COMBAT.dodgeCooldown * (hpOf(f.hearts) <= 25 ? 0.85 : 1); }; }
   _nm(f) { return f ? String(f.name).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) : ''; }
   setMode(id) {
     if (!MODES[id]) id = 'classic';
@@ -333,7 +335,7 @@ class Combat {
     if (camera.fov !== 46) { camera.fov = 46; camera.updateProjectionMatrix(); }
     this.lobbyCamObj = camera;
   }
-  backToMenu(keepNet) { if (!keepNet) this._netOff(); this.paused = false; this.ui.setPause(false); this.ui.setWinner(null); Maps.set('majlis'); this.restart(); this.menuOpen = true; this.phase = 'waiting'; this.t = 0; this.ui.setCount(''); this.ui.showMenu(true); FX.clear(); SR_AUDIO.sizzle(0); if (this.menu && !keepNet) this.menu.open('main'); }
+  backToMenu(keepNet) { this.ctx = null; window.__srDiff = null; if (!keepNet) this._netOff(); this.paused = false; this.ui.setPause(false); this.ui.setWinner(null); Maps.set('majlis'); this.restart(); this.menuOpen = true; this.phase = 'waiting'; this.t = 0; this.ui.setCount(''); this.ui.showMenu(true); FX.clear(); SR_AUDIO.sizzle(0); if (this.menu && !keepNet) this.menu.open('main'); }
   // celebration scene (separate THREE.Scene rendered by the engine loop while cel.active)
   showCelebration(winner) {
     const hide = [this.player.group, this.marker.g, ...this.active.map(b => b.a.group)];
@@ -348,7 +350,7 @@ class Combat {
     this.projectiles.forEach(p => { if (!p.keepMesh) this.scene.remove(p.mesh); }); this.projectiles = [];
     this.fighters.forEach(f => { this._dropHeld(f); f.hearts = COMBAT.hearts; f.dead = false; f.invuln = 0; f.throwCD = 0; f.dodgeCD = 0; f.score = 0; f.stats = Fighter.blank(); f.pref = null; f.dashT = 0; f.dashCD = 0; f.char.revive(); Cosmetics.soot(f.char, false); });
     this.mode.reset(); FX.clear(); this.spec = null; this.clock = 0; this.paused = false; if (this.ui) this.ui.setPause(false);
-    this.player.pos.copy(this.spawn); this.player.vSmooth = 0; this.deadT = 0; this._placeBots();
+    this.player.pos.copy(this.spawn); if (ROOM.spawn) this.player.pos.set(ROOM.spawn.x, 0, ROOM.spawn.z); this.player.vSmooth = 0; this.deadT = 0; this._placeBots();
     if (this.net) { const pts = this._spawnPoints(this.slots.length), me = pts[this.mySlot]; this.player.pos.set(me.x, 0, me.z); this.player.sync(); this._faceEach(); }
     SR_AUDIO.music(this.modeId === 'hot' ? 'tense' : 'game');
     this.startCountdown();
@@ -369,6 +371,7 @@ class Combat {
       const me = this.me, rank = 1 + this.fighters.filter(f => f !== me && (this.mode.lastStanding ? (!f.dead) : f.score > me.score)).length;
       this.lastResult = Profile.finishMatch({ mode: this.modeId, won: winner === me, opponents: this.active.length, stats: me.stats, score: me.score, flawless: me.hearts === COMBAT.hearts, survived: this.clock, rank });
       if (this.menu) this.menu.pendingReward = this.lastResult;
+      Tour.onFinish(this, winner === me);
     }
     SR_AUDIO.music(null);
   }
@@ -443,12 +446,12 @@ class Combat {
     this.log.push(f.id + ' hit -> ' + f.hearts);
     const hp = { x: f.pos.x, y: 1.25, z: f.pos.z };
     FX.impact(hp, f.hearts === 0); SR_AUDIO.sfx('hit', f.pos, f === this.me || by === this.me ? 1.1 : 0.8);
-    FX.text({ x: f.pos.x, y: 1.85, z: f.pos.z }, '-1 ❤', 'red');
+    FX.text({ x: f.pos.x, y: 1.85, z: f.pos.z }, '-' + (hpOf(f.hearts + 1) - hpOf(f.hearts)), 'red');
     if (f === this.me) { FX.shake(0.09, 0.32); SR_AUDIO.vibrate(80); this.ui.hurt(); }
     else if (by === this.me) { FX.shake(0.03, 0.15); this.ui.hitMark(); }
-    if (f.hearts === 2) {                // 3 -> 2: head reaction, stays standing
+    if (f.hearts > 0 && f.hearts !== 3 && f.hearts !== 1) {   // most hits: head reaction, stays standing
       f.char.playSequence(hitLight()); f.invuln = COMBAT.hitInvuln;
-    } else if (f.hearts === 1) {         // 2 -> 1: falls, gets back up
+    } else if (f.hearts > 0) {           // at half and at the last hit left: falls, gets back up
       f.char.playSequence(hitHeavy()); f.invuln = 99;
     } else {                              // 1 -> 0: knockdown, eliminated
       const line = src === '☔' ? '☔ ' + this._nm(f) + ' طاح عليه مطر النعال!' : by ? KILL_LINES[(Math.random() * KILL_LINES.length) | 0].replace('{k}', this._nm(by)).replace('{v}', this._nm(f)) : this._nm(f) + ' طلع من الجولة';
@@ -679,6 +682,24 @@ class CombatUI {
 #sr-ui .hp b.sc{color:#ffd23c;font-family:'Lilita One',system-ui;font-weight:400;font-size:1.25em;min-width:1.2em;text-align:center}
 #sr-ui .hp b.fire{animation:srfire .5s ease-in-out infinite alternate}
 @keyframes srfire{from{transform:scale(1)}to{transform:scale(1.25)}}
+#sr-ui .hpb{flex-direction:column;align-items:stretch;gap:3px;padding:5px 9px 7px;min-width:132px}
+#sr-ui .hpb .hn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;line-height:1.1;white-space:nowrap}
+#sr-ui .hpb .hn em{font-style:normal;font-size:.75em;opacity:.65;font-weight:700}
+#sr-ui .hbar{position:relative;height:15px;border-radius:999px;background:linear-gradient(#2a1420,#3e2230);border:2px solid #e8b84a;box-shadow:0 0 0 1.5px #5a2a10,inset 0 2px 4px rgba(0,0,0,.6);overflow:hidden;direction:ltr}
+#sr-ui .hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+#sr-ui .hbar .gh{background:#fff3d0;opacity:.85;transition:width .45s cubic-bezier(.5,0,.6,1) .35s}
+#sr-ui .hbar .fl{transition:width .18s ease-out,background .3s;background:linear-gradient(#8af06a,#3fbe3a 55%,#2a9a2a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+#sr-ui .hbar .sh{left:4px;right:4px;top:2px;bottom:auto;height:4px;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.15));border-radius:999px;pointer-events:none}
+#sr-ui .hbar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Lilita One',system-ui;font-weight:400;font-size:11.5px;color:#fff;text-shadow:0 1px 0 #000,0 0 3px #000;letter-spacing:.5px}
+#sr-ui .hpb.lv-y .fl{background:linear-gradient(#ffe866,#f2c21c 55%,#cf9a10)}
+#sr-ui .hpb.lv-o .fl{background:linear-gradient(#ffb25a,#f2801c 55%,#c85a10)}
+#sr-ui .hpb.lv-r .fl{background:linear-gradient(#ff7a6a,#e8302a 55%,#b01818)}
+#sr-ui .hpb.low .hbar{animation:srlow .55s ease-in-out infinite alternate}
+@keyframes srlow{from{box-shadow:0 0 0 1.5px #5a2a10,0 0 0 rgba(255,40,40,0)}to{box-shadow:0 0 0 1.5px #5a2a10,0 0 12px rgba(255,40,40,.9)}}
+#sr-ui .hpb.dead .hbar{filter:grayscale(1)}
+#sr-ui.lowhp .hurt{opacity:.55;animation:srbeat 1s ease-in-out infinite}
+@keyframes srbeat{0%,100%{opacity:.25}15%{opacity:.7}30%{opacity:.3}45%{opacity:.6}}
+#sr-ui.celeOn.lowhp .hurt,#sr-ui.menuOn.lowhp .hurt,#sr-ui.lobbyOn.lowhp .hurt{animation:none;opacity:0}
 #sr-ui .hp.lead{border-color:#ffcf4a;background:linear-gradient(rgba(110,74,20,.8),rgba(60,36,10,.85))}
 #sr-ui .hearts{flex-wrap:wrap}
 #sr-ui .mbar{position:absolute;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;font-family:'Lilita One','Baloo Bhaijaan 2',system-ui;font-size:22px;color:#fff;padding:3px 18px;border-radius:999px;background:linear-gradient(rgba(96,56,110,.88),rgba(52,26,64,.92));border:2px solid rgba(255,206,90,.75);text-shadow:0 2px 0 rgba(30,10,40,.8);white-space:nowrap;direction:rtl}
@@ -843,10 +864,10 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
     press(this.el.sw, () => this.c.cycleTarget());
     press(this.el.emo, () => this.c.emote(this.c.me));
     press(q('#sr-pz'), () => this.setPause(true));
-    press(q('#sr-new'), () => { SR_AUDIO.sfx('click'); if (this.c.net) { this._hideCele(); this.c.onlineAgain(); return; } this.c.matches++; this.c.restart(); });
-    press(q('#sr-replay'), () => { SR_AUDIO.sfx('click'); if (this.c.net) return; this.c.restart(); });
+    press(q('#sr-new'), () => { SR_AUDIO.sfx('click'); if (Tour.onNew(this.c)) return; if (this.c.net) { this._hideCele(); this.c.onlineAgain(); return; } this.c.matches++; this.c.restart(); });
+    press(q('#sr-replay'), () => { SR_AUDIO.sfx('click'); if (this.c.net || this.c.ctx) return; this.c.restart(); });
     press(q('#sr-home'), () => { SR_AUDIO.sfx('click'); this.c.backToMenu(); });
-    this.el.pbox.querySelectorAll('[data-p]').forEach(b => press(b, () => { SR_AUDIO.sfx('click'); const a = b.dataset.p; if (a === 'resume') this.setPause(false); else if (a === 'restart') { if (this.c.net) return; this.setPause(false); this.c.restart(); } else { this.setPause(false); this.c.backToMenu(); } }));
+    this.el.pbox.querySelectorAll('[data-p]').forEach(b => press(b, () => { SR_AUDIO.sfx('click'); const a = b.dataset.p; if (a === 'resume') this.setPause(false); else if (a === 'restart') { if (this.c.net || this.c.ctx) return; this.setPause(false); this.c.restart(); } else { this.setPause(false); this.c.backToMenu(); } }));
     this.el.pbox.querySelectorAll('input[type=range]').forEach(inp => { ['pointerdown', 'pointermove', 'touchstart', 'touchmove'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation())); inp.addEventListener('input', () => { Profile.d.settings[inp.dataset.v] = +inp.value; Profile.save(); SR_AUDIO.applyVolumes(); }); });
     press(q('#sr-t-foe'), () => this.c.tryThrow(this.c.foe));
     press(q('#sr-t-ai'), () => { COMBAT.bot.on = !COMBAT.bot.on; q('#sr-t-ai').textContent = COMBAT.bot.on ? 'الخصم: ذكي' : 'الخصم: ثابت'; });
@@ -873,7 +894,18 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
     this.el.crouch.querySelector('.ico').textContent = m.actBtn === 'dash' ? '💨' : '⤓'; this.el.crouch.querySelector('.lb').textContent = m.actBtn === 'dash' ? 'اندفع' : 'انحنِ';
   }
   _buildHearts() {
-    const c = this.c, box = this.el.hearts; box.innerHTML = '';
+    const c = this.c, box = this.el.hearts;
+    if (c.mode.hearts) {          // health bars: built once per roster, then only the widths / colours change (so they animate)
+      const key = c.fighters.map(f => f.id + ':' + f.name).join('|');
+      if (box._key !== key) { box._key = key; box.innerHTML = ''; box._bars = c.fighters.map(f => { const d = document.createElement('div'); d.className = 'hp hpb'; d.innerHTML = '<div class="hn"><span>' + c._nm(f) + '</span>' + (f.isBot && !f.remote ? '<em>بوت</em>' : '') + '</div><div class="hbar"><i class="gh"></i><i class="fl"></i><i class="sh"></i><b></b></div>'; box.appendChild(d); return { f, d, fl: d.querySelector('.fl'), gh: d.querySelector('.gh'), n: d.querySelector('b') }; }); }
+      let low = false;
+      box._bars.forEach(o => { const f = o.f, hp = f.dead ? 0 : hpOf(f.hearts), lv = hp > 60 ? 'g' : hp > 40 ? 'y' : hp > 20 ? 'o' : 'r';
+        o.d.className = 'hp hpb lv-' + lv + (f.dead ? ' dead' : '') + (f === c.me ? ' me' : '') + (hp > 0 && hp <= 25 ? ' low' : '');
+        o.fl.style.width = o.gh.style.width = hp + '%'; o.n.textContent = hp; if (f === c.me && hp > 0 && hp <= 25) low = true; });
+      this.root.classList.toggle('lowhp', low && c.phase === 'fight');
+      return;
+    }
+    box._key = null; box.innerHTML = '';
     c.fighters.forEach(f => { const d = document.createElement('div'); d.className = 'hp' + (f.dead ? ' dead' : '') + (f === c.me ? ' me' : '') + (c.modeId === 'gold' && c.mode.leader === f && f.score > 0 ? ' lead' : ''); d.innerHTML = c.mode.hud(f) + (f.isBot && !f.remote ? '<span class="bt">بوت</span>' : ''); box.appendChild(d); });
   }
   setCount(txt) { if (txt === this.countText) return; this.countText = txt; const c = this.el.count; c.textContent = txt; c.classList.remove('pop'); if (txt) { void c.offsetWidth; c.classList.add('pop'); } }
@@ -902,7 +934,7 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
   _rewards() {
     const R = this.c.lastResult, e = this.el.rw; if (!R) { e.style.display = 'none'; return; }
     const L = Profile.level(), st = this.c.me.stats;
-    let h = '<h4>المكافآت</h4><div class="r"><span>عملات</span><b>+' + R.coins + '</b></div><div class="r"><span>خبرة XP</span><b>+' + R.xp + '</b></div>' +
+    let h = '<h4>المكافآت</h4>' + Tour.rewardRow(this.c) + '<div class="r"><span>خبرة XP</span><b>+' + R.xp + '</b></div>' +
       '<div class="r"><span>المستوى ' + L.level + (R.levelUp ? ' ⬆' : '') + '</span><span>' + L.cur + '/' + L.need + '</span></div><div class="lvb"><i style="width:' + (R.fromFrac * 100).toFixed(0) + '%"></i></div>';
     const line = this.c.modeId === 'gold' ? 'نقاطك: ' + this.c.me.score : this.c.modeId === 'rain' ? 'صمدت ' + Math.round(R.survived || 0) + ' ث' : 'ضربات: ' + st.hits + ' · تفادي: ' + st.dodges;
     h += '<div class="r"><span>' + line + '</span></div>';
@@ -922,7 +954,7 @@ body.cele-on .joy,body.cele-on .hint{display:none!important}
       c.querySelector('.crown').style.display = won ? '' : 'none'; c.querySelector('.laurel').style.display = won ? '' : 'none';
       c.querySelector('svg').style.filter = won ? '' : 'saturate(.35) brightness(.7)';
       c.querySelector('.winnm').textContent = won ? '' : 'الفائز: ' + f.name;
-      this._rewards();
+      this._rewards(); Tour.onCelebrate(this.c, won);
       SR_AUDIO.sfx(won ? 'win' : 'lose'); SR_AUDIO.music('menu');
       c.style.display = 'block'; void c.offsetWidth; c.classList.add('show'); F.classList.remove('in');
     }, 420);

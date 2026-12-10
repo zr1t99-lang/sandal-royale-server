@@ -10,13 +10,13 @@ const RARITY = {
 const rarityOf = it => it.price <= 200 ? 'common' : it.price <= 500 ? 'rare' : 'legend';
 const CHESTS = {
   daily: { n: 'هدية اليوم', odds: { common: 55, rare: 35, legend: 10 } },
-  wood: { n: 'صندوق النعال', price: 300, cur: 'coins', odds: { common: 60, rare: 32, legend: 8 }, coins: [20, 60] },
-  royal: { n: 'الصندوق الملكي', price: 20, cur: 'gems', odds: { common: 0, rare: 65, legend: 35 }, coins: [150, 250] }
+  wood: { n: 'صندوق النعال', price: 300, cur: 'coins', odds: { common: 60, rare: 32, legend: 8 } },
+  royal: { n: 'الصندوق الملكي', price: 20, cur: 'gems', odds: { common: 0, rare: 65, legend: 35 } }
 };
 // day 1..7 of the login streak (day 7 is the big one); `item` = chance of a bonus item
-const DAILY_STEPS = [
-  { coins: 50, item: 0.25 }, { coins: 70, item: 0.25 }, { coins: 90, gems: 2, item: 0.3 }, { coins: 120, item: 0.35 },
-  { coins: 150, gems: 3, item: 0.4 }, { coins: 200, item: 0.5 }, { coins: 300, gems: 10, item: 1, min: 'rare' }
+const DAILY_STEPS = [          // no coins here: coins come only from the hourly coin, the ad, the ladder and tournaments
+  { gems: 1, item: 0.3 }, { gems: 1, item: 0.3 }, { gems: 2, item: 0.35 }, { gems: 2, item: 0.4 },
+  { gems: 3, item: 0.45 }, { gems: 3, item: 0.5 }, { gems: 10, item: 1, min: 'rare' }
 ];
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -43,9 +43,8 @@ const Rewards = {
   },
   claimDaily() {
     if (!this.giftReady()) return null;
-    const day = this.nextDay(), S = DAILY_STEPS[day - 1], out = [{ t: 'coins', v: S.coins }];
-    if (S.gems) out.push({ t: 'gems', v: S.gems });
-    if (Math.random() < S.item) { const it = this._pickItem(CHESTS.daily.odds, S.min); if (it) out.push({ t: 'item', it, r: rarityOf(it) }); else out.push({ t: 'coins', v: 150 }); }
+    const day = this.nextDay(), S = DAILY_STEPS[day - 1], out = [{ t: 'gems', v: S.gems }];
+    if (Math.random() < S.item) { const it = this._pickItem(CHESTS.daily.odds, S.min); if (it) out.push({ t: 'item', it, r: rarityOf(it) }); else out.push({ t: 'gems', v: 3 }); }
     const g = this.gift(); g.last = today(); g.streak = day;
     return { kind: day === 7 ? 'royal' : 'daily', day, list: this._grant(out) };
   },
@@ -54,8 +53,7 @@ const Rewards = {
     if (d[C.cur] < C.price) return { ok: false, need: C.price - d[C.cur], cur: C.cur };
     d[C.cur] -= C.price;
     const out = [], it = this._pickItem(C.odds);
-    if (it) out.push({ t: 'item', it, r: rarityOf(it) }); else out.push({ t: 'coins', v: Math.round(C.price * (C.cur === 'gems' ? 30 : 1.4)) });
-    const [a, b] = C.coins; out.unshift({ t: 'coins', v: a + Math.round(Math.random() * (b - a) / 10) * 10 });
+    if (it) out.push({ t: 'item', it, r: rarityOf(it) }); else out.push({ t: 'gems', v: C.cur === 'gems' ? C.price : 8 });
     return { ok: true, kind, list: this._grant(out) };
   }
 };
@@ -404,7 +402,7 @@ Object.assign(MenuController.prototype, {
   },
   _streakRow() {
     const g = Rewards.gift(), ready = Rewards.giftReady(), nd = Rewards.nextDay(), doneUpTo = ready ? nd - 1 : g.streak;
-    return '<div class="streak">' + DAILY_STEPS.map((s, i) => '<i class="' + (i < doneUpTo ? 'done' : ready && i === nd - 1 ? 'next' : '') + '">يوم ' + (i + 1) + '<br>' + (i === 6 ? '🎁' : '🪙' + s.coins) + '</i>').join('') + '</div>';
+    return '<div class="streak">' + DAILY_STEPS.map((s, i) => '<i class="' + (i < doneUpTo ? 'done' : ready && i === nd - 1 ? 'next' : '') + '">يوم ' + (i + 1) + '<br>' + (i === 6 ? '🎁' : '💎' + s.gems) + '</i>').join('') + '</div>';
   },
   openGift() {
     if (!Rewards.giftReady()) {

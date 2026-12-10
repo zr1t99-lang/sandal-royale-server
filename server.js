@@ -26,7 +26,9 @@ function unzip(file, out) {
 if (fs.existsSync(path.join(__dirname, 'game.zip'))) { try { fs.rmSync(PUB, { recursive: true, force: true }); } catch (e) { } unzip(path.join(__dirname, 'game.zip'), PUB); }
 const gz = new Map();   // gzip cache for text files
 const TYPES = { '.html': 'text/html; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
-const MODES = ['classic', 'hot', 'rain', 'gold'], MAPS = ['majlis', 'camp'];
+const MODES = ['classic', 'hot', 'rain', 'gold'], MAPS = ['majlis', 'camp', 'harbor', 'palace', 'arena'];
+// 1 v 1 tournaments: entry fee per tier and its own map (same list in game-src/src/08_tour.js). Coins are kept on the phone.
+const TOUR_MAPS = ['majlis', 'camp', 'harbor', 'palace', 'arena'];
 // MOVED_TO (set only on an old address): the home page forwards players to the new address and hands over the profile saved
 // on this site (progress, coins, friend code, friends), since a phone keeps saved data separately for every web address.
 const MOVED_TO = (process.env.MOVED_TO || '').replace(/\/+$/, '');
@@ -62,12 +64,21 @@ const listOf = r => [...r.players.values()].map(p => ({ id: p.id, name: p.name, 
 // ---- social state (memory only) ----
 const users = new Map(), keys = new Map(), freqs = new Map(), facks = new Map();
 const info = ws => ({ uid: ws.uid, name: ws.name, lv: ws.lv || 1 });
+// ---- gifts: a shop item bought for another player's friend code, kept here until that player's phone confirms it got it.
+// Saved to DATA_DIR/gifts.json (best effort). On a host without a persistent disk this file is lost when the server restarts.
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'), GFILE = path.join(DATA, 'gifts.json');
+const known = new Map(), gifts = new Map();      // uid -> { name, lv, seen }, uid -> [{ gid, item, msg, from, at }]
+try { const j = JSON.parse(fs.readFileSync(GFILE, 'utf8')); (j.known || []).forEach(([u, v]) => known.set(u, v)); (j.gifts || []).forEach(([u, v]) => gifts.set(u, v)); } catch (e) { }
+let gsave = null;
+const saveG = () => { clearTimeout(gsave); gsave = setTimeout(() => { try { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(GFILE, JSON.stringify({ known: [...known], gifts: [...gifts] })); } catch (e) { console.warn('gifts save', e.message); } }, 1500); };
+const ITEM = /^[a-z]+:[a-z0-9_]{1,24}$/;
+const remember = ws => { if (!ws.uid) return; const o = known.get(ws.uid); if (!o || o.name !== ws.name || o.lv !== (ws.lv || 1) || Date.now() - o.seen > 864e5) { known.set(ws.uid, { name: ws.name || 'لاعب', lv: ws.lv || 1, seen: Date.now() }); saveG(); } };
 const UID = /^[A-Z2-9]{6}$/;
 function statusOf(uid) { const w = users.get(uid); if (!w || w.readyState !== 1) return { uid, on: false }; const r = rooms.get(w.room); return { uid, on: true, name: w.name, lv: w.lv || 1, st: r ? (r.started ? 'match' : r.quick ? 'search' : r.players.size > 1 ? 'party' : 'lobby') : 'menu' }; }
 function meta(ws, m) { if (m.name) ws.name = String(m.name).replace(/[<>]/g, '').slice(0, 12) || ws.name; if (m.lv) ws.lv = Math.max(1, Math.min(999, m.lv | 0)); if (m.look && typeof m.look === 'object') { const L = {}; LOOK_KEYS.forEach(([k, d]) => L[k] = String(m.look[k] || d).replace(/[^a-z0-9_]/gi, '').slice(0, 12)); ws.look = L; } }
 const LOOK_KEYS = [['char', 'boy'], ['thobe', 'white'], ['acc', 'none'], ['hat', 'none'], ['sandal', 'classic'], ['trail', 'none'], ['dance', 'hip'], ['emote', 'wave'], ['dodge', 'duck']];
-function stats() { const q = {}; MODES.forEach(m => q[m] = 0); for (const r of rooms.values()) if (r.quick && !r.started) q[r.mode] += r.players.size; return { online: wss.clients.size, playing: [...rooms.values()].filter(r => r.started).reduce((a, r) => a + r.players.size, 0), queue: q }; }
-function roomMsg(r) { return { t: 'room', code: r.quick ? '' : r.code, quick: r.quick, host: r.host, list: listOf(r), mode: r.mode, started: r.started, startsAt: r.startsAt ? r.startsAt - Date.now() : 0, online: wss.clients.size }; }
+function stats() { const q = {}; MODES.forEach(m => q[m] = 0); const tq = TOUR_MAPS.map(() => 0); for (const r of rooms.values()) if (r.quick && !r.started) { if (r.tour != null) tq[r.tour] += r.players.size; else q[r.mode] += r.players.size; } return { tour: tq, online: wss.clients.size, playing: [...rooms.values()].filter(r => r.started).reduce((a, r) => a + r.players.size, 0), queue: q }; }
+function roomMsg(r) { return { t: 'room', tour: r.tour, code: r.quick ? '' : r.code, quick: r.quick, host: r.host, list: listOf(r), mode: r.mode, started: r.started, startsAt: r.startsAt ? r.startsAt - Date.now() : 0, online: wss.clients.size }; }
 function broadcast(r, o, except) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p !== except && p.readyState === 1) p.send(s); }
 function sync(r) { for (const p of r.players.values()) send(p, roomMsg(r)); }
 function pickHost(r) { if (!r.players.has(r.host)) { const live = [...r.players.values()].find(p => !p.gone) || r.players.values().next().value; r.host = live ? live.id : 0; } }
@@ -79,6 +90,7 @@ function startRoom(r) {
 // quick rooms: start 8 s after the 2nd player arrives (or at once when full)
 function armQuick(r) {
   if (!r.quick || r.started) return;
+  if (r.tour != null) { if (r.players.size >= 2 && !r.timer) { r.startsAt = Date.now() + 1500; r.timer = setTimeout(() => { r.timer = null; startRoom(r); }, 1500); } else if (r.players.size < 2 && r.timer) { clearTimeout(r.timer); r.timer = null; r.startsAt = 0; } return; }
   if (r.players.size >= 6) return startRoom(r);
   if (r.players.size >= 2 && !r.timer) { r.startsAt = Date.now() + 8000; r.timer = setTimeout(() => { r.timer = null; startRoom(r); }, 8000); }
   if (r.players.size < 2 && r.timer) { clearTimeout(r.timer); r.timer = null; r.startsAt = 0; }
@@ -110,13 +122,32 @@ wss.on('connection', ws => {
       const h = crypto.createHash('sha256').update(key).digest('hex');
       if (keys.has(uid) && keys.get(uid) !== h) return send(ws, { t: 'idbad' });
       keys.set(uid, h); ws.uid = uid; meta(ws, m); users.set(uid, ws);
-      send(ws, { t: 'me', uid });
+      send(ws, { t: 'me', uid }); remember(ws);
+      const gl = gifts.get(uid); if (gl && gl.length) send(ws, { t: 'gift', list: gl });
       const q = freqs.get(uid); if (q) for (const [from, inf] of q) send(ws, { t: 'freq', from: inf });
       const a = facks.get(uid); if (a) { a.forEach(inf => send(ws, { t: 'fok', who: inf })); facks.delete(uid); }
       const r = rooms.get(ws.room); if (r) sync(r);
       return;
     }
-    if (m.t === 'meta') { meta(ws, m); const r = rooms.get(ws.room); if (r) sync(r); return; }
+    if (m.t === 'glook') {
+      const c = String(m.code || '').toUpperCase().trim(), k = UID.test(c) ? known.get(c) : null;
+      return send(ws, { t: 'glook', code: c, ok: !!k && c !== ws.uid, self: !!ws.uid && c === ws.uid, name: k ? k.name : '', lv: k ? k.lv : 0, on: !!users.get(c) });
+    }
+    if (m.t === 'gsend') {
+      const gid = String(m.gid || '').replace(/[^a-z0-9]/gi, '').slice(0, 24), no = msg => send(ws, { t: 'gsent', gid, ok: false, msg });
+      if (!ws.uid) return no('ما اتصلت بالسيرفر — جرب بعد شوي');
+      const to = String(m.to || '').toUpperCase().trim(), item = String(m.item || ''), note = String(m.msg || '').replace(/[<>]/g, '').slice(0, 80);
+      if (!UID.test(to) || !known.has(to)) return no('ما لقينا لاعب بهالكود'); if (to === ws.uid) return no('ما تقدر تهدي نفسك 😄');
+      if (!ITEM.test(item) || !gid) return no('هدية غير صالحة');
+      const l = gifts.get(to) || []; if (!l.some(g => g.gid === gid)) { if (l.length >= 30) return no('صندوق هداياه مليان — جرب بعدين'); l.push({ gid, item, msg: note, from: info(ws), at: Date.now() }); gifts.set(to, l); saveG(); }
+      const w = users.get(to); if (w) send(w, { t: 'gift', list: l });
+      return send(ws, { t: 'gsent', gid, ok: true, on: !!w, name: known.get(to).name });
+    }
+    if (m.t === 'gack') {
+      if (!ws.uid) return; const ids = (Array.isArray(m.gids) ? m.gids : []).map(String), l = (gifts.get(ws.uid) || []).filter(g => !ids.includes(g.gid));
+      if (l.length) gifts.set(ws.uid, l); else gifts.delete(ws.uid); saveG(); return;
+    }
+    if (m.t === 'meta') { meta(ws, m); remember(ws); const r = rooms.get(ws.room); if (r) sync(r); return; }
     if (m.t === 'ready') { ws.ready = !!m.v; const r = rooms.get(ws.room); if (r) sync(r); return; }
     if (m.t === 'pres') { const l = (Array.isArray(m.uids) ? m.uids : []).slice(0, 200).map(u => statusOf(String(u))); return send(ws, { t: 'pres', list: l, online: wss.clients.size }); }
     if (m.t === 'fadd') {
@@ -152,8 +183,14 @@ wss.on('connection', ws => {
       ws.name = name(); meta(ws, m); ws.ready = false; enter(ws, r);
     } else if (m.t === 'quick') {
       ws.name = name(); meta(ws, m); ws.ready = true;
-      let r = [...rooms.values()].find(x => x.quick && !x.started && x.mode === mode && x.players.size < 6);
+      let r = [...rooms.values()].find(x => x.quick && x.tour == null && !x.started && x.mode === mode && x.players.size < 6);
       if (!r) { const c = newCode(); r = { code: c, quick: true, players: new Map(), host: ws.id, mode, started: false }; rooms.set(c, r); }
+      enter(ws, r);
+    } else if (m.t === 'tour') {        // 1 v 1 for coins: two players of the same tier, its own map, classic mode
+      const tier = m.tier | 0; if (tier < 0 || tier >= TOUR_MAPS.length) return;
+      ws.name = name(); meta(ws, m); ws.ready = true;
+      let r = [...rooms.values()].find(x => x.quick && x.tour === tier && !x.started && x.players.size < 2);
+      if (!r) { const c = newCode(); r = { code: c, quick: true, tour: tier, players: new Map(), host: ws.id, mode: 'classic', map: TOUR_MAPS[tier], started: false }; rooms.set(c, r); }
       enter(ws, r);
     } else if (m.t === 'mode') {
       const r = rooms.get(ws.room); if (r && !r.quick && r.host === ws.id && !r.started) { r.mode = mode; sync(r); }

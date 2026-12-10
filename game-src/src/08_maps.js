@@ -4,9 +4,12 @@
 const MAP_INFO = {
   majlis: { name: 'الديوانية', pic: 'art/L/map_majlis.jpg' },
   camp: { name: 'الكشتة', pic: 'art/L/map_camp.jpg' },
+  harbor: { name: 'البندر', pic: 'art/L/map_harbor.jpg' },
+  palace: { name: 'القصر', pic: 'art/L/map_palace.jpg' },
+  arena: { name: 'الحلبة', pic: 'art/L/map_arena.jpg' },
   random: { name: 'عشوائي', pic: '' }
 };
-const MAP_ORDER = ['random', 'majlis', 'camp'], MAP_IDS = ['majlis', 'camp'];
+const MAP_ORDER = ['random', 'majlis', 'camp', 'harbor', 'palace', 'arena'], MAP_IDS = ['majlis', 'camp', 'harbor', 'palace', 'arena'];
 const Maps = {
   cur: 'majlis', list: {}, WIND: 9,
   init(scene, room, world) {
@@ -23,14 +26,14 @@ const Maps = {
   },
   // pick: 'majlis' | 'camp' | 'random'
   resolve(id) { return MAP_IDS.includes(id) ? id : MAP_IDS[(Math.random() * MAP_IDS.length) | 0]; },
-  ensure(id) { if (!this.list[id]) { const m = buildCamp(this.scene); this.list[id] = { group: m.group, boxes: m.cw.boxes, circles: m.cw.circles, bounds: m.cw.bounds, room: m.room, anim: m.anim }; } return this.list[id]; },
+  ensure(id) { if (!this.list[id] && MAP_BUILDERS[id]) { const m = MAP_BUILDERS[id](this.scene); this.list[id] = { group: m.group, boxes: m.cw.boxes, circles: m.cw.circles, bounds: m.cw.bounds, room: m.room, anim: m.anim }; } return this.list[id]; },
   set(id) {
     if (!this.world) return; if (!MAP_IDS.includes(id)) id = 'majlis'; const m = this.ensure(id), cw = this.world.cw;
     this.phase = ''; this.el.classList.remove('on');
     if (id !== this.cur) {
       this.list[this.cur].group.visible = false; m.group.visible = true; this.cur = id;
       const dyn = cw.circles.filter(c => c.name === 'opponent');
-      cw.boxes = m.boxes; cw.circles = m.circles.concat(dyn); cw.bounds = m.bounds; Object.assign(ROOM, m.room);
+      cw.boxes = m.boxes; cw.circles = m.circles.concat(dyn); cw.bounds = m.bounds; Object.assign(ROOM, m.room); ROOM.spawn = m.room.spawn || null;
     }
   },
   // ---- sand storm: depends only on the fight clock, so every player online gets the same wind ----

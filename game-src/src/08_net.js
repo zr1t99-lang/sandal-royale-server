@@ -91,6 +91,7 @@ class Net {
     }
     this._tx(Object.assign({ t: 'join', code }, this.meta()));
   }
+  tourMatch(tier) { this.roomMode = 'classic'; this._tx(Object.assign({ t: 'tour', tier }, this.meta())); }
   quickMatch(name, mode) { this.roomMode = mode; this._tx(Object.assign({ t: 'quick', mode }, this.meta())); }
   // leave the room but keep the connection (friends / invites keep working)
   leaveRoom() { this.inMatch = false; this.inRoom = false; this.code = ''; this.list = []; this.started = false; if (this.mode === 'ws') this._tx({ t: 'leave' }); else this.leave(); }
