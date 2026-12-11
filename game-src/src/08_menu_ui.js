@@ -473,7 +473,7 @@ class MenuController {
     this._modal('<h2>الإعدادات</h2>' +
       '<div class="mrow"><label>اسم اللاعب</label><input type="text" id="st-name" maxlength="12" value="' + this._esc(Profile.d.name) + '" autocomplete="off" spellcheck="false"></div>' +
       '<div class="mrow"><label>جودة الرسوم<small>منخفضة = أسرع على الأجهزة القديمة</small></label><div class="seg" id="st-q">' + [['low', 'منخفضة'], ['medium', 'متوسطة'], ['high', 'عالية'], ['ultra', 'فائقة']].map(([k, t]) => '<button data-q="' + k + '"' + (q === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div></div>' +
-      '<div class="mrow"><label>صعوبة البوتات</label><div class="seg" id="st-d">' + Object.keys(DIFF).map(k => '<button data-d="' + k + '"' + (df === k ? ' class="on"' : '') + '>' + DIFF[k].name + '</button>').join('') + '</div></div>' +
+      '<div class="mrow"><label>صعوبة البوتات</label><div class="seg" id="st-d">' + Object.keys(DIFF).filter(k => k !== 'boss').map(k => '<button data-d="' + k + '"' + (df === k ? ' class="on"' : '') + '>' + DIFF[k].name + '</button>').join('') + '</div></div>' +
       '<div class="mrow"><label>الموسيقى</label><input type="range" min="0" max="100" value="' + S.music + '" id="st-mu"></div>' +
       '<div class="mrow"><label>المؤثرات الصوتية</label><input type="range" min="0" max="100" value="' + S.sfx + '" id="st-sf"></div>' +
       '<div class="mrow"><label>الاهتزاز<small>عند الإصابة (إذا الجهاز يدعمه)</small></label><button class="tg' + (S.vibrate !== false ? ' on' : '') + '" id="st-vb" aria-label="الاهتزاز"></button></div>' +

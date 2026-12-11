@@ -13,7 +13,9 @@
 const DIFF = {
   easy: { name: 'سهل', dodge: 0.22, eta: 0.36, throwMul: 1.5, aimErr: 0.9, speed: 2.2, react: 0.5, mistake: 0.35, greed: 0.55, hotWait: 1.4 },
   normal: { name: 'عادي', dodge: 0.45, eta: 0.3, throwMul: 1.0, aimErr: 0.38, speed: 2.5, react: 0.3, mistake: 0.15, greed: 0.85, hotWait: 0.9 },
-  hard: { name: 'صعب', dodge: 0.66, eta: 0.27, throwMul: 0.78, aimErr: 0.14, speed: 2.75, react: 0.17, mistake: 0.05, greed: 1.0, hotWait: 0.55 }
+  hard: { name: 'صعب', dodge: 0.66, eta: 0.27, throwMul: 0.78, aimErr: 0.14, speed: 2.75, react: 0.17, mistake: 0.05, greed: 1.0, hotWait: 0.55 },
+  // the last boss of «ضد الكمبيوتر»: very hard, but still misses sometimes so a good player can win
+  boss: { name: 'صعب جدًا', dodge: 0.8, eta: 0.25, throwMul: 0.6, aimErr: 0.07, speed: 2.95, react: 0.12, mistake: 0.03, greed: 1.0, hotWait: 0.45 }
 };
 const diff = () => DIFF[window.__srDiff || (window.Profile && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
 

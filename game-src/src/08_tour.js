@@ -15,8 +15,8 @@ const TOURS = [
 const LADDER_FEE = 10;
 const LADDER = [
   { look: BOT_LOOKS[2], tag: 'البيبي', diff: 'easy', lv: 'سهل', prize: 10 },
-  { look: BOT_LOOKS[0], tag: 'العجوزة', diff: 'normal', lv: 'متوسط', prize: 30 },
-  { look: BOT_LOOKS[1], tag: 'المعضّل', diff: 'hard', lv: 'صعب', prize: 60 }
+  { look: BOT_LOOKS[0], tag: 'العجوزة', diff: 'hard', lv: 'صعب', prize: 30 },
+  { look: BOT_LOOKS[1], tag: 'المعضّل', diff: 'boss', lv: 'صعب جدًا', prize: 60, boss: true }
 ];
 const HOUR_MS = 3600e3, HOUR_COINS = 5, AD_COINS = 30, AD_SECONDS = 15;
 const charPic = k => 'ui/shop/char_' + (CHARS[k] ? k : 'boy') + '.webp';

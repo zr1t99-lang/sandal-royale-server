@@ -21,7 +21,7 @@ Object.assign(MenuController.prototype, {
   _sxShow(page) { const e = this._sxRoot(); this.closeModal(); if (this.sxPage !== page) { e.classList.remove('on'); void e.offsetWidth; } this.sxPage = page; document.body.classList.toggle('sx-locker', page === 'locker'); e.classList.add('on'); clearInterval(this._sxT); return e; },
   _sxTop(title, act, label) {
     const P = Profile.d, D = this._disp || {}, v = k => shopNum(Math.round(D[k] != null ? D[k] : P[k]));
-    return '<div class="sx-top"><button class="sx-btn sx-back" data-sx="back" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></button><h2>' + title + '</h2><button class="sx-btn sx-go" data-sx="' + act + '">' + label + '</button><div class="sx-sp"></div>' +
+    return '<div class="sx-top"><button class="sx-btn sx-back" data-sx="back" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>' + title + '</h2><button class="sx-btn sx-go" data-sx="' + act + '">' + label + '</button><div class="sx-sp"></div>' +
       '<div class="sx-pill" data-k="coins">' + COIN_I + '<span>' + v('coins') + '</span></div><div class="sx-pill" data-k="gems">' + GEM_I + '<span>' + v('gems') + '</span></div></div>';
   },
   _sxWorn(it) { const E = Profile.d.equip; return it.cat === 'thobe' ? (it.char || 'boy') === E.char && E.thobe === it.key : E[it.cat] === it.key; },

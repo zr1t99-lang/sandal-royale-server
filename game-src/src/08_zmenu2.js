@@ -59,10 +59,10 @@ const MENU2_CSS = `
 #sr-wh canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media (orientation:portrait){#sr-wh .wrap{flex-direction:column}#sr-wh .wheel{width:calc(var(--w)*80);height:calc(var(--w)*80)}}
 /* ---- simpler «ضد الكمبيوتر» ---- */
-.l2row{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*4);direction:ltr;margin:calc(var(--m)*8) 0 calc(var(--m)*4)}
-.l2c{position:relative;width:calc(var(--m)*104);border-radius:calc(var(--m)*14);padding:calc(var(--m)*4) calc(var(--m)*4) calc(var(--m)*6);background:linear-gradient(#5fc84a,#22762a);text-align:center;color:#fff;box-shadow:0 calc(var(--m)*4) 0 rgba(0,0,0,.35);direction:rtl}
+.l2row{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*4);direction:ltr;margin:calc(var(--m)*9) 0 calc(var(--m)*2)}
+.l2c{position:relative;width:calc(var(--m)*118);border-radius:calc(var(--m)*14);padding:calc(var(--m)*4) calc(var(--m)*4) calc(var(--m)*6);background:linear-gradient(#5fc84a,#22762a);text-align:center;color:#fff;box-shadow:0 calc(var(--m)*4) 0 rgba(0,0,0,.35);direction:rtl}
 .l2c.s1{background:linear-gradient(#ffb04a,#c0620a)}.l2c.s2{background:linear-gradient(#ff5a5a,#8a0d1a)}
-.l2c img{width:100%;height:calc(var(--m)*62);object-fit:contain;object-position:bottom;display:block;filter:drop-shadow(0 calc(var(--m)*3) 0 rgba(0,0,0,.3))}
+.l2c img{width:100%;height:calc(var(--m)*32);object-fit:contain;object-position:bottom;display:block;filter:drop-shadow(0 calc(var(--m)*3) 0 rgba(0,0,0,.3))}
 .l2c b{display:block;font-size:calc(var(--m)*15);line-height:1.15}
 .l2c .lv{display:inline-block;border-radius:99px;padding:0 calc(var(--m)*7);font-size:calc(var(--m)*10.5);font-weight:900;background:rgba(0,0,0,.3)}
 .l2c .pz{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*3);font-size:calc(var(--m)*18);font-weight:900;margin-top:calc(var(--m)*2);text-shadow:0 calc(var(--m)*1.5) 0 rgba(0,0,0,.35)}
@@ -76,9 +76,34 @@ const MENU2_CSS = `
 .l2fee span{display:inline-flex;align-items:center;gap:calc(var(--m)*4);background:rgba(0,0,0,.3);border-radius:99px;padding:calc(var(--m)*2) calc(var(--m)*10)}
 .l2go{display:inline-flex !important;align-items:center;justify-content:center;gap:calc(var(--m)*6);min-width:calc(var(--m)*200)}
 .l2b{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*8)}.l2b .gold{margin:0}
-.l2h{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*6);margin:0}.l2h img{height:1.5em;width:auto}
+.l2h{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*6);margin:0}.l2h img{height:1.15em;width:auto}
+.l2big{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:calc(var(--m)*4) calc(var(--m)*10);margin:calc(var(--m)*6) auto 0;padding:calc(var(--m)*5) calc(var(--m)*14);border-radius:calc(var(--m)*14);background:linear-gradient(#3a1250,#24082f);border:calc(var(--m)*2) solid #ffd23a;font-weight:900;font-size:calc(var(--m)*17);width:fit-content;max-width:100%}
+.l2big b{display:inline-flex;align-items:center;gap:calc(var(--m)*3);font-size:1.45em;color:#ffd23a;text-shadow:0 calc(var(--m)*2) 0 #6a2a0a}
+.l2big .ci{width:1em;height:1em;object-fit:contain}
+.l2big .pay b{color:#ff8a7a}.l2big .win b{color:#7dff5a}
+.l2big .arr{font-size:1.4em;color:#ffd23a}
+.l2c .if{margin-top:calc(var(--m)*3);font-size:calc(var(--m)*10);font-weight:800;opacity:.9}
+.l2c .pz{margin-top:0 !important}
+.l2c.boss{box-shadow:0 0 calc(var(--m)*12) #ff3a3a,0 calc(var(--m)*4) 0 rgba(0,0,0,.35)}
+.l2c .crown{position:absolute;top:calc(var(--m)*-9);right:calc(var(--m)*-6);padding:calc(var(--m)*1) calc(var(--m)*6);border-radius:99px;background:#ffd23a;color:#6a0d0d;font-size:calc(var(--m)*10);font-weight:900;border:calc(var(--m)*1.5) solid #fff2b0;z-index:2}
+body.lang-en .l2big .arr{display:inline-block;transform:scaleX(-1)}
+.l2b .l2go{white-space:nowrap}
+.l2pz{display:flex;align-items:stretch;justify-content:center;gap:calc(var(--m)*10);margin:calc(var(--m)*4) auto 0;direction:ltr}
+.l2pz>div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:calc(var(--m)*12);font-weight:900;line-height:1.05;position:relative}
+.l2pz small{font-size:calc(var(--m)*11);letter-spacing:.04em;text-transform:uppercase;opacity:.95}
+.l2pz b{display:inline-flex;align-items:center;gap:calc(var(--m)*4);direction:ltr}
+.l2pz .ci{width:.9em;height:.9em;object-fit:contain}
+.l2pz .fee{padding:calc(var(--m)*4) calc(var(--m)*14);background:linear-gradient(#2b6cff,#1640b8);border:calc(var(--m)*2) solid #9cc0ff;box-shadow:0 calc(var(--m)*3) 0 #0d2468}
+.l2pz .fee b{font-size:calc(var(--m)*22)}
+.l2pz .prz{padding:calc(var(--m)*2) calc(var(--m)*34);background:linear-gradient(#ffe36a,#ffb41f 55%,#e08a00);color:#5a2400;border:calc(var(--m)*2.5) solid #fff3b8;box-shadow:0 calc(var(--m)*4) 0 #8a4a00,0 0 calc(var(--m)*16) rgba(255,200,40,.7);animation:l2glow 1.6s ease-in-out infinite}
+.l2pz .prz b{font-size:calc(var(--m)*38);color:#fff;text-shadow:0 calc(var(--m)*2) 0 #a04a00,0 0 calc(var(--m)*4) #a04a00}
+.l2pz .prz em{font-style:normal;font-size:calc(var(--m)*9);opacity:.85}
+@keyframes l2glow{50%{box-shadow:0 calc(var(--m)*4) 0 #8a4a00,0 0 calc(var(--m)*26) rgba(255,220,60,.95)}}
+.mmodal .mcard .l2rule{margin:calc(var(--m)*2) 0 calc(var(--m)*4)}
+.mmodal .mcard .l2h{margin-bottom:calc(var(--m)*4)}
+.l2rule{font-size:calc(var(--m)*10.5);opacity:.85}
 .l2go small{font-size:.7em;display:inline-flex;align-items:center;gap:calc(var(--m)*2);background:rgba(90,30,0,.2);border-radius:99px;padding:0 calc(var(--m)*6)}
-.mmodal .mcard.wide:has(.l2row){width:min(96vw,calc(var(--m)*420))}
+.mmodal .mcard.wide:has(.l2row){width:min(96vw,calc(var(--m)*560));padding-top:calc(var(--m)*6);padding-bottom:calc(var(--m)*6)}
 `;
 const WHEEL = [{ t: 'c', v: 10, c: '#ffcf3a' }, { t: 'g', v: 1, c: '#8a4ae0' }, { t: 'c', v: 10, c: '#ff8a3a' }, { t: 'c', v: 30, c: '#3fbe4a' }, { t: 'c', v: 10, c: '#ffcf3a' }, { t: 'i', c: '#e8283a' }, { t: 'c', v: 10, c: '#ff8a3a' }, { t: 'c', v: 30, c: '#2f8fe0' }];
 const WHEEL_ODDS = [['c10', 64], ['c30', 18], ['g1', 13], ['item', 5]];      // % — skins are rare, and the dearer the skin the rarer
@@ -231,13 +256,17 @@ window.Wheel = Wheel;
   };
     // ---- «ضد الكمبيوتر»: baby -> grandma -> uncle, left to right; fee and prizes shown before you start ----
   Tour.openLadder = function (menu) {
-    const d = this.d(), L = d.ladder, st = L ? L.stage : -1, c = d.coins;
-    const card = (S, i) => '<div class="l2c s' + i + (L ? (i < st ? ' done' : i === st ? ' cur' : ' lock') : '') + '"><span class="n">' + (L && i < st ? '✔' : i + 1) + '</span><img alt="" src="' + charPic(S.look.char) + '"><b>' + S.tag + '</b><span class="lv">' + S.lv + '</span><div class="pz">+' + S.prize + coinImg() + '</div></div>';
+    const d = this.d(), L = d.ladder, st = L ? L.stage : -1, c = d.coins, C = coinImg(), total = LADDER.reduce((a, S) => a + S.prize, 0);
+    const card = (S, i) => '<div class="l2c s' + i + (S.boss ? ' boss' : '') + (L ? (i < st ? ' done' : i === st ? ' cur' : ' lock') : '') + '"><span class="n">' + (L && i < st ? '✔' : i + 1) + '</span>' + (S.boss ? '<span class="crown">👑 الزعيم</span>' : '') +
+      '<img alt="" src="' + charPic(S.look.char) + '"><b>' + S.tag + '</b><span class="lv">' + S.lv + '</span><div class="if">' + (i === 1 ? 'لو فزت عليها' : 'لو فزت عليه') + '</div><div class="pz">+' + S.prize + C + '</div></div>';
     const row = LADDER.map(card).join('<span class="l2a">›</span>');
-    let fee, btn;
-    if (L) { const S = LADDER[st]; fee = '<span>ربحت لين الحين ' + coinImg() + ' ' + (L.won || 0) + '</span>'; btn = '<button class="gold l2go" data-act="lcont">كمّل ضد ' + S.tag + ' ▶</button><button class="gold sm l2q" data-act="lquit">انسحب</button>'; }
-    else { fee = '<span>الدخولية ' + coinImg() + ' ' + LADDER_FEE + '</span><span>اربح الثلاث = ' + coinImg() + ' 100</span>';
-      btn = c >= LADDER_FEE ? '<button class="gold l2go" data-act="lstart">ابدأ ▶ <small><bdi dir="ltr">−' + LADDER_FEE + '</bdi> ' + coinImg() + '</small></button>' : '<button class="gold l2go" data-act="earn">🔒 تحتاج ' + (LADDER_FEE - c) + ' عملة — خذ عملات مجانية</button>'; }
-    menu._modal('<h2 class="l2h"><img alt="" src="ui/menu/ic_robot.webp"> ضد الكمبيوتر</h2><div class="l2row">' + row + '</div><div class="l2fee">' + fee + '</div><div class="l2b"><button class="gold sm" data-act="close">رجوع</button>' + btn + '</div>', true);
+    let top, btn;
+    if (L) { const S = LADDER[st];
+      top = '<div class="l2big"><span>ربحت لين الحين</span><b>' + C + ' ' + (L.won || 0) + '</b><span>الخصم الجاي: ' + S.tag + '</span></div>';
+      btn = '<button class="gold sm" data-act="lquit">انسحب</button><button class="gold l2go" data-act="lcont">كمّل ضد ' + S.tag + ' ▶</button>'; }
+    else {
+      top = '<div class="l2pz"><div class="fee"><small>رسوم الدخول</small><b>' + C + ' ' + LADDER_FEE + '</b></div><div class="prz"><small>الجائزة الكبرى</small><b>' + C + ' ' + total + '</b><em>فز على الثلاثة</em></div></div>';
+      btn = '<button class="gold sm" data-act="close">رجوع</button>' + (c >= LADDER_FEE ? '<button class="gold l2go" data-act="lstart">ادفع <bdi dir="ltr">' + LADDER_FEE + '</bdi> ' + C + ' وابدأ ▶</button>' : '<button class="gold l2go" data-act="earn">🔒 تحتاج ' + (LADDER_FEE - c) + ' عملة — خذ عملات مجانية</button>'); }
+    menu._modal('<h2 class="l2h"><img alt="" src="ui/menu/ic_robot.webp"> ضد الكمبيوتر</h2>' + top + '<div class="l2row">' + row + '</div><p class="l2rule">كل ما فزت تاخذ جائزته على طول · إذا خسرت ينتهي التحدي وتبقى لك جوائزك</p><div class="l2b">' + btn + '</div>', true);
   };
 })();

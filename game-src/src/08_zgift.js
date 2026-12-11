@@ -225,7 +225,7 @@ const Gift = {
       '<div class="stage"><div class="shadow"></div><div class="box"><div class="bod"></div><div class="lid"><div class="bow"><i></i><i></i><b></b></div></div></div><div class="glow"></div><div class="pf"></div></div>' +
       '<div class="tap">اضغط على الصندوق وافتحه ✨</div><div class="flash"></div>' +
       '<div class="rev"><div class="rv-t">' + (dup ? 'عندك هذا الغرض!' : 'مبروك!') + '</div><div class="rv-c" style="--rc:' + RARITY[r].c + '">' + shopPic(it) + '<span class="rr">' + RARITY[r].n + '</span></div>' +
-      '<div class="rv-n">' + it.name + '</div>' + (dup ? '<div class="rv-x">حوّلناه لك ' + coins + ' عملة 🪙</div>' : '<div class="rv-x">صار لك! تلقاه بالخزانة</div>') +
+      '<div class="rv-n">' + it.name + '</div>' + (dup ? '<div class="rv-x">حوّلناه لك ' + coins + ' عملة <img alt="" src="ui/coin.png" style="width:1em;height:1em;vertical-align:-.15em"></div>' : '<div class="rv-x">صار لك! تلقاه بالخزانة</div>') +
       (g.msg ? '<div class="rv-m"><q>' + gEsc(g.msg) + '</q><small>— ' + gEsc(from) + '</small></div>' : '<div class="rv-m"><q>هدية من القلب 💛</q><small>— ' + gEsc(from) + '</small></div>') +
       '<div class="rv-b">' + (canWear ? '<button class="w" data-gb="wear">البسه الحين</button>' : '') + '<button data-gb="ok">تم 🎉</button></div></div>';
     this.gb.classList.add('on'); this.box = this.gb.querySelector('.box');
