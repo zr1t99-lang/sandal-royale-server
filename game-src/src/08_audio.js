@@ -25,7 +25,7 @@ const SR_AUDIO = {
     if (this._want) { const w = this._want; this._want = null; this.music(w); }
   },
   applyVolumes() {
-    if (!this.ctx) return; const S = (window.Profile && Profile.d.settings) || { music: 70, sfx: 80 };
+    if (!this.ctx) return; const S = (typeof Profile !== 'undefined' && Profile.d && Profile.d.settings) || { music: 70, sfx: 80 };
     const m = Math.pow((S.music ?? 70) / 100, 1.6) * 0.55, s = Math.pow((S.sfx ?? 80) / 100, 1.4) * 0.9, t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(m, t, 0.05); this.sfxBus.gain.setTargetAtTime(s, t, 0.05);
   },

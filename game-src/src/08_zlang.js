@@ -590,6 +590,12 @@ const LANG_EN = {
   "رسوم الدخول": "Entry fee",
   "الجائزة الكبرى": "Grand prize",
   "فز على الثلاثة": "beat all 3",
+  "كتم الصوت": "Mute all",
+  "يطفي الموسيقى والمؤثرات": "turns off music and effects",
+  "إيقاف": "Off",
+  "مكتوم": "Muted",
+  "صوت": "Sound",
+  "الصوت": "Sound",
   'اللغة': 'Language',
 };
 const Lang = {

@@ -17,7 +17,7 @@ const DIFF = {
   // the last boss of «ضد الكمبيوتر»: very hard, but still misses sometimes so a good player can win
   boss: { name: 'صعب جدًا', dodge: 0.8, eta: 0.25, throwMul: 0.6, aimErr: 0.07, speed: 2.95, react: 0.12, mistake: 0.03, greed: 1.0, hotWait: 0.45 }
 };
-const diff = () => DIFF[window.__srDiff || (window.Profile && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
+const diff = () => DIFF[window.__srDiff || (typeof Profile !== 'undefined' && Profile.d && Profile.d.settings.diff) || 'normal'] || DIFF.normal;
 
 const MODE_INFO = {
   classic: { name: 'حرب النعال', desc: 'ارم النعال وتفادَ الضربات!', s1: ['heart', 'الصحة', '100'], goal: 'آخر لاعب يبقى', icon: '🩴' },

@@ -30,7 +30,10 @@ body.lang-en #sr-ui *,body.lang-en .sx *,body.lang-en #menu2 *,body.lang-en #sr-
     v.addEventListener('ended', end); v.addEventListener('error', end);
     setTimeout(end, 6000);                                   // never hold the game up
     // with sound if the browser allows it; else muted (a tap then replays it with sound)
-    v.muted = false; v.play().catch(() => { v.muted = true; box.classList.add('muted'); v.play().catch(end); });
-    box.addEventListener('pointerdown', () => { if (v.muted && v.currentTime < 1.2) { v.muted = false; box.classList.remove('muted'); v.currentTime = 0; v.play().catch(() => { }); } else end(); });
+    // the player's sound choice wins: muted (or both volumes at 0) = silent intro, no 'tap for sound' hint
+    let off = false; try { const S = (typeof Profile !== 'undefined' && Profile.d && Profile.d.settings) || {}; off = localStorage.getItem('sr_mute') === '1' || !!S.mute || (S.music === 0 && S.sfx === 0); if (!off && S.sfx != null) v.volume = Math.max(0.15, Math.min(1, S.sfx / 100)); } catch (e) { }
+    if (off) { v.muted = true; v.play().catch(end); }
+    else { v.muted = false; v.play().catch(() => { v.muted = true; box.classList.add('muted'); v.play().catch(end); }); }
+    box.addEventListener('pointerdown', () => { if (!off && v.muted && v.currentTime < 1.2) { v.muted = false; box.classList.remove('muted'); v.currentTime = 0; v.play().catch(() => { }); } else end(); });
   } catch (e) { }
 })();
