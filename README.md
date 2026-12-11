@@ -47,3 +47,8 @@ To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commi
 - **Maps**: `08_maps.js` switches the map (it swaps the contents of the one collision world and of `ROOM`). `majlis` = the room, `camp` = «الكشتة» (`07_zcamp.js`, built when first needed). The waiting room has the map button; online, the server sends the map with `start`. In the camp a sand storm bends flying sandals; it depends only on the fight clock, so every player gets the same wind.
 - **No country flag or landmark** is shown anywhere in the game: it is for the whole Gulf. (The unshipped originals in `game-src/art/src` still have the old flag.)
 - Pictures in `game-src/art/L` named `mode_*.jpg` and `map_*.jpg` are taken from inside the game. When a file there changes, raise its `?v=` number in the code, because phones keep files for a day.
+
+## Coin and gem store (game-src/src/08_zstore.js)
+- The green + next to coins / gems opens the store on that page: 5 coin packs (500 → 14,000) and 5 gem packs (20 → 600) on the App Store price points $0.99, $1.99, $4.99, $9.99, $19.99.
+- Prices show in the player's own currency (AED, SAR, KWD, QAR, BHD, OMR, EGP, JOD, EUR, GBP, TRY, INR, PKR, else USD), picked from the phone's time zone, then its language region. The local prices are in `STORE_CUR`.
+- Real payment is not connected yet. The app connects it by setting `window.SR_PAY = { buy(productId) → Promise<true when paid>, price(productId) → store price text }`; product ids are `sr.coins.<amount>` / `sr.gems.<amount>`. Without it the price button shows "coming soon" and gives nothing.

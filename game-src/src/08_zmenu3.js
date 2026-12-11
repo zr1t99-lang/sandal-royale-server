@@ -69,12 +69,12 @@ body.lang-en .m3b b{font-size:calc(var(--u)*40)}body.lang-en .m3b.ye b{font-size
     art.appendChild(p);
     // top bar: drop the painted-position labels and hit areas, add real elements at the screen corners
     art.querySelectorAll('.tx.nm1,.tx.lv,.xp,.tx.num').forEach(x => x.remove());
-    art.querySelectorAll('.hit').forEach(h => { if (['rename', 'earn', 'soon'].includes(h.dataset.act)) h.remove(); });
+    art.querySelectorAll('.hit').forEach(h => { if (['rename', 'earn', 'soon', 'buycoins', 'buygems'].includes(h.dataset.act)) h.remove(); });
     const tl = document.createElement('div'); tl.className = 'm3tl'; tl.dataset.act = 'rename'; tl.setAttribute('role', 'button'); tl.setAttribute('aria-label', 'الملف الشخصي');
     tl.innerHTML = '<img class="av" alt="" src="ui/menu/avatar.webp"><div class="pn"><span class="nm" data-v="name"></span><div class="rw"><span class="lv" data-v="lv"></span><div class="xp"><i data-v="xpbar"></i></div></div></div>';
     const tr = document.createElement('div'); tr.className = 'm3tr';
-    tr.innerHTML = '<div class="cur"><img class="ic" alt="" src="ui/coin.png"><div class="br" data-k="coins"><span></span></div><button class="pl" data-act="earn" aria-label="عملات مجانية"></button></div>' +
-      '<div class="cur"><img class="ic" alt="" src="ui/gem.png"><div class="br" data-k="gems"><span></span></div><button class="pl" data-act="soon" aria-label="إضافة جواهر"></button></div>';
+    tr.innerHTML = '<div class="cur"><img class="ic" alt="" src="ui/coin.png"><div class="br" data-k="coins"><span></span></div><button class="pl" data-act="buycoins" aria-label="شراء عملات"></button></div>' +
+      '<div class="cur"><img class="ic" alt="" src="ui/gem.png"><div class="br" data-k="gems"><span></span></div><button class="pl" data-act="buygems" aria-label="شراء جواهر"></button></div>';
     art.appendChild(tl); art.appendChild(tr); fit(); try { menu._sync(); } catch (e) { }
   };
   // iPhone: Safari reports the same side margin on both sides in landscape, but the notch is only on one side.
