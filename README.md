@@ -52,3 +52,10 @@ To ship a change: `cd game-src && ./build.sh && python3 make_zip.py`, then commi
 - The green + next to coins / gems opens the store on that page: 5 coin packs (500 → 14,000) and 5 gem packs (20 → 600) on the App Store price points $0.99, $1.99, $4.99, $9.99, $19.99.
 - Prices show in the player's own currency (AED, SAR, KWD, QAR, BHD, OMR, EGP, JOD, EUR, GBP, TRY, INR, PKR, else USD), picked from the phone's time zone, then its language region. The local prices are in `STORE_CUR`.
 - Real payment is not connected yet. The app connects it by setting `window.SR_PAY = { buy(productId) → Promise<true when paid>, price(productId) → store price text }`; product ids are `sr.coins.<amount>` / `sr.gems.<amount>`. Without it the price button shows "coming soon" and gives nothing.
+
+## Rewarded ads (game-src/src/08_zz_ads.js, iPhone app only)
+- «شاهد إعلان» plays a Google AdMob rewarded video inside the iPhone app (`@capacitor-community/admob` 7.2.0); coins only when watched to the end. In the browser the game keeps its own 15-second ad.
+- Until the real AdMob account is set up everything uses Google's TEST ids (test ads, no money):
+  - app id: GitHub repository variable `ADMOB_APP_ID` (`ca-app-pub-…~…`), written into Info.plist by `mobile/ios-customize.mjs`;
+  - rewarded ad unit: `ADS_CFG.rewarded` (`ca-app-pub-…/…`) in `08_zz_ads.js` — put the real one there and set `test: false`.
+- The app asks Apple's tracking question once (text in `ios-customize.mjs`) and shows Google's consent form where the law needs it. The privacy page describes the ads.

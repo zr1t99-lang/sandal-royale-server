@@ -18,6 +18,10 @@ assert.match(orient, /LandscapeLeft/); assert.match(orient, /LandscapeRight/); a
 assert.match(p, /<key>UIStatusBarHidden<\/key>\s*<true\/>/); ok('status bar hidden');
 assert.doesNotMatch(p, /NSAppTransportSecurity|NSAllowsArbitraryLoads/); ok('no insecure network exceptions');
 assert.match(p, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/); ok('export compliance flag');
+assert.match(p, /<key>GADApplicationIdentifier<\/key>\s*<string>ca-app-pub-3940256099942544~1458002511<\/string>/); ok('AdMob test app id by default');
+assert.match(p, /cstr6suwn9\.skadnetwork/); assert.match(p, /<key>NSUserTrackingUsageDescription<\/key>\s*<string>[^<]+<\/string>/); ok('AdMob network id + tracking question text');
+assert.match(patchPlist(readFileSync(join(dir, 'resources/Info.plist.sample'), 'utf8'), { admobAppId: 'ca-app-pub-1234567890123456~1234567890' }), /ca-app-pub-1234567890123456~1234567890/); ok('real AdMob app id goes in');
+assert.throws(() => patchPlist(p, { admobAppId: 'ca-app-pub-123/456' })); ok('an ad UNIT id (with /) is refused as app id');
 assert.equal(patchPlist(p), p); ok('patch is repeatable');
 
 const tpl = JSON.parse(readFileSync(join(dir, 'capacitor.config.template.json'), 'utf8'));
