@@ -6,7 +6,7 @@
 # The game is copied INTO the app (mobile/www from game.zip), so it opens instantly and works vs computer without internet;
 # only online play talks to the server.
 # Needed in THIS repository (Settings → Secrets and variables → Actions):
-#   variables BUNDLE_ID (e.g. com.doonstudios.sandalroyale), APPLE_TEAM_ID, ADMOB_APP_ID (from AdMob; empty = Google's test ads);   secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (only for signed / testflight)
+#   variables BUNDLE_ID (e.g. com.doonstudios.sandalroyale), APPLE_TEAM_ID, ADMOB_APP_ID (optional override; default = the Sandal Royal AdMob app);   secrets ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID (only for signed / testflight)
 name: iOS build
 
 on:
@@ -77,7 +77,7 @@ jobs:
       BUNDLE_ID: ${{ vars.BUNDLE_ID }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       MARKETING_VERSION: ${{ inputs.marketing_version }}
-      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID || 'ca-app-pub-8670845591744242~1745875558' }}
       BUILD_NUMBER: ${{ inputs.build_number != '' && inputs.build_number || github.run_number }}
     steps:
       - uses: actions/checkout@v4

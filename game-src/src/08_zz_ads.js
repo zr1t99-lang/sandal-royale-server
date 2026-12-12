@@ -2,10 +2,11 @@
    «شاهد إعلان» plays a real AdMob rewarded video when the game runs inside the iPhone app (Capacitor plugin
    @capacitor-community/admob). The coins are given only when the player watched to the end.
    In the browser there is no AdMob, so the game keeps its own 15-second ad.
-   ADS_CFG.rewarded is Google's public TEST ad unit until the real one from the AdMob account is put here (then set test: false). ===== */
+   ADS_CFG.rewarded is the real "watch_ad" rewarded unit of the Sandal Royal iOS app in AdMob.
+   Set test: true (Google's test ads) while developing on your own phone, so your own views don't count as invalid traffic. ===== */
 const ADS_CFG = {
-  rewarded: 'ca-app-pub-3940256099942544/1712485313',   // Google's test rewarded unit for iOS
-  test: true
+  rewarded: 'ca-app-pub-8670845591744242/2192598114',   // AdMob: Sandal Royal (iOS) → watch_ad (Rewarded, 30 coins)
+  test: false
 };
 const Ads = {
   plugin() { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.AdMob || null; },
