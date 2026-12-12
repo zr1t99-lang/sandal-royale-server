@@ -9,13 +9,18 @@ const ADS_CFG = {
   test: false
 };
 const Ads = {
+  // owner's phone: Google's test ads only (so the owner's own views never count as invalid traffic).
+  // Switched on/off by tapping the «الإعدادات» title 7 times; remembered on this device.
+  devTest() { try { return localStorage.getItem('sr_testads') === '1'; } catch (e) { return false; } },
+  setDevTest(on) { try { on ? localStorage.setItem('sr_testads', '1') : localStorage.removeItem('sr_testads'); } catch (e) { } },
+  test() { return ADS_CFG.test || this.devTest(); },
   plugin() { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.AdMob || null; },
   // ask once: Apple's tracking question, Google's consent form where the law needs one, then start the SDK
   init() {
     if (this._init) return this._init; const A = this.plugin(); if (!A) return Promise.resolve(false);
     return (this._init = (async () => {
       try { await A.requestTrackingAuthorization(); } catch (e) { }
-      await A.initialize({ initializeForTesting: ADS_CFG.test });
+      await A.initialize({ initializeForTesting: this.test() });
       try { const c = await A.requestConsentInfo(); if (c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm(); } catch (e) { }
       return true;
     })().catch(() => { this._init = null; return false; }));
@@ -30,7 +35,7 @@ const Ads = {
         hs.push(await A.addListener('onRewardedVideoAdReward', () => { got = true; }));
         hs.push(await A.addListener('onRewardedVideoAdDismissed', () => done(got ? 'reward' : 'none')));
         hs.push(await A.addListener('onRewardedVideoAdFailedToShow', () => done('fail')));
-        await A.prepareRewardVideoAd({ adId: ADS_CFG.rewarded, isTesting: ADS_CFG.test });
+        await A.prepareRewardVideoAd({ adId: ADS_CFG.rewarded, isTesting: this.test() });
         try { if (SR_AUDIO.ctx) SR_AUDIO.ctx.suspend(); } catch (e) { }       // the game goes quiet while the ad plays
         await A.showRewardVideoAd();
       } catch (e) { done(got ? 'reward' : 'fail'); }
@@ -50,7 +55,32 @@ const Ads = {
     });
     return true;
   };
+  // settings: 7 taps on the title switch test ads for this phone; while on, a row shows it (and can switch it off)
+  const os = MenuController.prototype.openSettings;
+  MenuController.prototype.openSettings = function () {
+    os.apply(this, arguments);
+    try {
+      const menu = this, c = this.mcard, h = c.querySelector('h2'); if (!h) return;
+      const row = () => {
+        let r = c.querySelector('#st-tads-row');
+        if (!Ads.devTest()) { if (r) r.remove(); return; }
+        if (!r) { r = document.createElement('div'); r.className = 'mrow'; r.id = 'st-tads-row';
+          r.innerHTML = '<label>إعلانات تجريبية<small>هذا الجهاز يشوف إعلانات جوجل التجريبية بس</small></label><button class="tg on" id="st-tads" aria-label="إعلانات تجريبية"></button>';
+          h.after(r); r.querySelector('#st-tads').addEventListener('click', () => { Ads.setDevTest(false); row(); menu.toast('رجعت الإعلانات الحقيقية لهذا الجهاز'); }); }
+      };
+      let n = 0, t0 = 0;
+      h.addEventListener('click', () => {
+        const now = Date.now(); n = now - t0 < 800 ? n + 1 : 1; t0 = now;
+        if (n >= 7) { n = 0; Ads.setDevTest(!Ads.devTest()); row(); menu.toast(Ads.devTest() ? 'وضع المطوّر: إعلانات تجريبية على هذا الجهاز' : 'رجعت الإعلانات الحقيقية لهذا الجهاز'); }
+      });
+      row();
+    } catch (e) { }
+  };
   Object.assign(LANG_EN, {
+    'إعلانات تجريبية': 'Test ads',
+    'هذا الجهاز يشوف إعلانات جوجل التجريبية بس': "This device only gets Google's test ads",
+    'وضع المطوّر: إعلانات تجريبية على هذا الجهاز': 'Developer mode: test ads on this device',
+    'رجعت الإعلانات الحقيقية لهذا الجهاز': 'Real ads are back on this device',
     'جاري تحميل الإعلان…': 'Loading the ad…',
     'لازم تكمل الإعلان لين آخره عشان تاخذ العملات': 'Watch the ad to the end to get the coins',
     'ما في إعلان الحين — جرّب بعد شوي': 'No ad right now — try again soon'
