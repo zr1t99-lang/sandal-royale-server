@@ -23,11 +23,13 @@ assert.match(p, /cstr6suwn9\.skadnetwork/); assert.match(p, /<key>NSUserTracking
 assert.match(patchPlist(readFileSync(join(dir, 'resources/Info.plist.sample'), 'utf8'), { admobAppId: 'ca-app-pub-1234567890123456~1234567890' }), /ca-app-pub-1234567890123456~1234567890/); ok('real AdMob app id goes in');
 assert.throws(() => patchPlist(p, { admobAppId: 'ca-app-pub-123/456' })); ok('an ad UNIT id (with /) is refused as app id');
 assert.equal(patchPlist(p), p); ok('patch is repeatable');
+assert.match(p, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>com\.googleusercontent\.apps\.1022660900579-m8lveolehjlvvptp7i6qglou6m4tgml4<\/string>/); assert.match(p, /<key>GIDClientID<\/key>/); ok('Google sign-in: client id + reversed URL scheme');
 
 const tpl = JSON.parse(readFileSync(join(dir, 'capacitor.config.template.json'), 'utf8'));
 assert.ok(buildConfig({}, tpl).errors.length); assert.ok(buildConfig({ BUNDLE_ID: 'com.example.x' }, tpl).errors.length);
 const c = buildConfig({ BUNDLE_ID: 'com.doonstudios.sandalroyale' }, tpl).cfg;
 assert.equal(c.appId, 'com.doonstudios.sandalroyale'); assert.equal(c.webDir, 'www'); assert.equal(c.server, undefined); ok('config: bundled game, no remote server.url');
+assert.deepEqual(c.plugins.SocialLogin.providers, { google: true, facebook: false, apple: false, twitter: false }); ok('social login bundles Google only (no Facebook SDK)');
 
 const t = mkdtempSync(join(tmpdir(), 'srw-'));
 try {

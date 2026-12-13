@@ -17,6 +17,10 @@ export function removeKey(xml, key) { return xml.replace(new RegExp(`\\s*<key>${
 // Google's public TEST AdMob app id; the real one comes from the GitHub repository variable ADMOB_APP_ID
 export const ADMOB_TEST_APP = 'ca-app-pub-3940256099942544~1458002511';
 export const ADMOB_APP_RE = /^ca-app-pub-\d{16}~\d{10}$/;
+// Google sign-in: the iOS OAuth client of the "Sandal Royale" Google Cloud project. Google's sheet returns to the app
+// through the reversed client id, so it must be a URL scheme of the app (Google's SDK stops the app if it is missing).
+export const GOOGLE_IOS_CLIENT = '1022660900579-m8lveolehjlvvptp7i6qglou6m4tgml4.apps.googleusercontent.com';
+export const googleScheme = (id) => id.split('.').reverse().join('.');
 export function patchPlist(xml, { displayName = 'حرب النعال', admobAppId = ADMOB_TEST_APP } = {}) {
   if (!ADMOB_APP_RE.test(admobAppId)) throw new Error('ADMOB_APP_ID must look like ca-app-pub-0000000000000000~0000000000');
   let x = xml;
@@ -33,6 +37,10 @@ export function patchPlist(xml, { displayName = 'حرب النعال', admobAppI
   x = setKey(x, 'GADApplicationIdentifier', `<string>${admobAppId}</string>`);
   x = setKey(x, 'SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
   x = setKey(x, 'NSUserTrackingUsageDescription', '<string>نستخدمه عشان نعرض لك إعلانات تناسبك، والإعلانات تدعم اللعبة وتعطيك عملات مجانية.</string>');
+  x = setKey(x, 'GIDClientID', `<string>${GOOGLE_IOS_CLIENT}</string>`);
+  // (nested arrays: drop an older copy whole first, the simple key matcher would stop at the inner </array>)
+  x = x.replace(/\s*<key>CFBundleURLTypes<\/key>\s*<array>\s*(?:<dict>[\s\S]*?<\/dict>\s*)*<\/array>/, '');
+  x = setKey(x, 'CFBundleURLTypes',`<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>google-sign-in</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>${googleScheme(GOOGLE_IOS_CLIENT)}</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>`);
   return x;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

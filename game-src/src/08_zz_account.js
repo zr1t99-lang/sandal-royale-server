@@ -3,11 +3,14 @@
    (publishable) key; every change goes through database functions that only touch the caller's own row
    (me_sync, report_match, leaderboard, save_put/save_get, make_xfer/merge_guest).
    - Everyone starts as a guest (an anonymous account made on the first launch), so trophies count from the first match.
-   - Signing in (Apple on the iPhone, or e-mail + password anywhere) keeps the trophies and saves the profile
+   - Signing in (Apple on the iPhone, Google, or e-mail + password anywhere) keeps the trophies and saves the profile
      (coins, items, progress) to the account, so it comes back on a new phone.
    - Trophies: online match won +30 / lost -20, vs computer won +10 / lost -5, never below 0 (worked out in the database).
    - Leagues by trophies, like the big mobile games: bronze, silver, gold, crystal, diamond, legend. ===== */
 const SB = { url: 'https://ldgiumstjlvlgavxjlqs.supabase.co', key: 'sb_publishable_XVaOsPV3hB9HDUrMMIOExA_cdZQCWtA' };
+// Google sign-in (Google Cloud project "Sandal Royale" on the studio account): the web client signs in on the website,
+// the iOS client inside the iPhone app. Both ids are public; Supabase accepts tokens made for either.
+const GOOGLE = { web: '1022660900579-r19cvf1f85tnemhma2v6qppt6auqc5mm.apps.googleusercontent.com', ios: '1022660900579-m8lveolehjlvvptp7i6qglou6m4tgml4.apps.googleusercontent.com' };
 const LEAGUES = [[0, 'برونزي', '#e0a060'], [400, 'فضي', '#d8e2ee'], [800, 'ذهبي', '#ffd23c'], [1400, 'كريستالي', '#d39bff'], [2000, 'ماسي', '#7fe8ff'], [3000, 'أسطوري', '#ff7a6a']];
 const CUP = 'ui/menu/ic_board.webp';
 const BACK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
@@ -92,13 +95,44 @@ const Acct = {
       }
     });
   },
-  async withApple() {
-    const P = this.apple(); if (!P) throw new Error('no apple');
+  // a fresh nonce: the provider gets the SHA-256 (it goes into the token), Supabase gets the raw value and checks the two match
+  async _nonce() {
     const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))), b => b.toString(16).padStart(2, '0')).join('');
+    return { raw, hash };
+  },
+  async withApple() {
+    const P = this.apple(); if (!P) throw new Error('no apple');
+    const { raw, hash } = await this._nonce();
     const res = await P.authorize({ clientId: 'com.doonstudios.sandalroyale', redirectURI: SB.url + '/auth/v1/callback', scopes: 'email', state: raw.slice(0, 8), nonce: hash });
     const tok = res && res.response && res.response.identityToken; if (!tok) throw new Error('cancelled');
     return this._switch(() => this._auth('token?grant_type=id_token', { provider: 'apple', id_token: tok, nonce: raw }));
+  },
+  // ---- Google: the native Google sheet in the iPhone app, Google's own button on the website ----
+  gNative() { const C = window.Capacitor; return this.native() && C.Plugins && C.Plugins.SocialLogin || null; },
+  async withGoogleNative() {
+    const P = this.gNative(); if (!P) throw new Error('no google');
+    if (!this._gInit) this._gInit = P.initialize({ google: { iOSClientId: GOOGLE.ios, iOSServerClientId: GOOGLE.web, mode: 'online' } });
+    await this._gInit;
+    const { raw, hash } = await this._nonce();
+    // forcePrompt: always a fresh sign-in, so the token carries this nonce (not one from an older sign-in)
+    const res = await P.login({ provider: 'google', options: { scopes: ['email', 'profile'], nonce: hash, forcePrompt: true } });
+    const tok = res && res.result && res.result.idToken; if (!tok) throw new Error('cancelled');
+    return this._switch(() => this._auth('token?grant_type=id_token', { provider: 'google', id_token: tok, nonce: raw }));
+  },
+  _gis() {   // Google Identity Services, loaded only when a website player opens the Google sign-in
+    if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+    if (this._gisP) return this._gisP;
+    this._gisP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { this._gisP = null; no(new Error('network')); }; document.head.appendChild(s); });
+    return this._gisP;
+  },
+  // draws Google's button into `box`; `done` gets the sign-in result ('ok' / 'reload') or an error
+  async googleButton(box, done) {
+    await this._gis();
+    const { raw, hash } = await this._nonce();
+    google.accounts.id.initialize({ client_id: GOOGLE.web, nonce: hash, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true,
+      callback: r => { if (!r || !r.credential) return done(new Error('cancelled')); this._switch(() => this._auth('token?grant_type=id_token', { provider: 'google', id_token: r.credential, nonce: raw })).then(x => done(null, x), e => done(e)); } });
+    google.accounts.id.renderButton(box, { type: 'standard', theme: 'filled_blue', size: 'large', shape: 'pill', text: 'continue_with', locale: document.body.classList.contains('lang-en') ? 'en' : 'ar', width: 280 });
   },
   async deleteMe() { await this.rpc('delete_me'); this._store(null); this.me = null; this.board = null; this.sync().catch(() => { }); },
   async signOut() { const t = this.s && this.s.access_token; this._store(null); this.me = null; this.board = null; try { if (t) await this._auth('logout', {}, t); } catch (e) { } this.sync().catch(() => { }); },
@@ -150,6 +184,8 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
 .lgbtn{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*8);height:calc(var(--m)*42);padding:0 calc(var(--m)*16);border-radius:calc(var(--m)*12);font:800 calc(var(--m)*15) 'Baloo Bhaijaan 2','Tajawal',sans-serif;cursor:pointer;border:calc(var(--m)*2) solid rgba(255,255,255,.3)}
 .lgbtn.ap{background:#000;color:#fff}.lgbtn.ap svg{width:calc(var(--m)*18);height:calc(var(--m)*18)}
 .lgbtn.em{background:linear-gradient(#5aa0ff,#2a62d0);color:#fff}
+.lgbtn.go{background:#fff;color:#1f1f1f;border-color:#dadce0}.lgbtn.go svg{width:calc(var(--m)*20);height:calc(var(--m)*20)}
+.gbox{display:flex;justify-content:center;min-height:calc(var(--m)*60);padding:calc(var(--m)*10) 0;direction:ltr}
 .lgbtn.out{background:rgba(0,0,0,.35);color:#ffb0b0}
 .pf3 h3{margin:calc(var(--m)*12) 0 calc(var(--m)*6);font-size:calc(var(--m)*17);text-align:start}
 .pf3 .rgrid{grid-template-columns:repeat(4,1fr)}
@@ -186,7 +222,8 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
   const myAv = () => { const e = document.querySelector('.m3tl .av'); return (e && e.src) || 'ui/menu/avatar.webp'; };
   const charPic = c => 'ui/shop/char_' + (['boy', 'girl', 'grandma', 'uncle'].includes(c) ? c : 'boy') + '.webp';
   const rankText = me => me && me.rnk ? '#' + Number(me.rnk).toLocaleString('en-US') + ' بالعالم' : '—';
-  const APPLE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>';
+  const G_SVG = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  const APPLE_SVG ='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>';
 
   // ---------- profile ----------
   MC.openProfile = function () {
@@ -194,9 +231,10 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
     const losses = Math.max(0, P.matches - P.wins), rate = P.matches ? Math.round(P.wins / P.matches * 100) : 0, acc = S.throws ? Math.round(S.hits / S.throws * 100) : 0;
     const md = k => S.modes[k] || { m: 0, w: 0 }, u = Acct.s && Acct.s.user;
     let acct;
-    if (Acct.signed()) acct = '<p>✅ مسجّل الدخول ' + (u.provider === 'apple' ? 'بحساب Apple' : '<bdi>' + esc(u.email) + '</bdi>') + ' — كؤوسك وتقدّمك محفوظة بحسابك.</p><div class="btns"><button class="lgbtn out" data-act="acout">تسجيل خروج</button><button class="lgbtn out" data-act="acdel">حذف الحساب</button></div>';
+    if (Acct.signed()) acct = '<p>✅ مسجّل الدخول ' + (u.provider === 'apple' ? 'بحساب Apple' : u.provider === 'google' ? 'بحساب Google' + (u.email ? ' <bdi>' + esc(u.email) + '</bdi>' : '') : '<bdi>' + esc(u.email) + '</bdi>') + ' — كؤوسك وتقدّمك محفوظة بحسابك.</p><div class="btns"><button class="lgbtn out" data-act="acout">تسجيل خروج</button><button class="lgbtn out" data-act="acdel">حذف الحساب</button></div>';
     else acct = '<p>أنت تلعب كضيف. سجّل دخول عشان تنحفظ كؤوسك وتقدّمك وتقدر تلعب من أي جهاز.</p><div class="btns">' +
       (Acct.apple() ? '<button class="lgbtn ap" data-act="acapple">' + APPLE_SVG + 'الدخول بـ Apple</button>' : '') +
+      '<button class="lgbtn go" data-act="acgoogle">' + G_SVG + 'الدخول بـ Google</button>' +
       '<button class="lgbtn em" data-act="acmail">✉️ الدخول بالإيميل</button></div>';
     this._modal('<div class="pf3">' + top('الملف الشخصي') +
       '<div class="pf3hero"><div class="pf3av"><img alt="" src="' + myAv() + '"></div>' +
@@ -228,6 +266,16 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
       '<div class="mbtns"><button class="gold sm" data-act="acmailgo">دخول</button></div></div>', true);
     this.mcard.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') this._act('acmailgo'); }));
   };
+  // website: Google's own button (Google needs its button pressed in the page; the iPhone app uses the native sheet instead)
+  MC.openGoogleLogin = function (msg) {
+    this._modal('<div class="pf3 lgf">' + top('الدخول بـ Google') +
+      '<p>دوس الزر واختر حساب Google حقك.</p><div class="gbox"><p class="lbwait">…</p></div>' +
+      (msg ? '<p style="color:#ffb0b0;font-weight:800">' + esc(msg) + '</p>' : '') + '</div>', true);
+    const box = this.mcard.querySelector('.gbox'), here = () => this.modal.classList.contains('on') && this.mcard.contains(box);
+    Acct.googleButton(box, (e, r) => { if (!here() && !r) return; if (e) this.openGoogleLogin(Acct.errText(e)); else finish(this, r); })
+      .then(() => { const w = box.querySelector('.lbwait'); if (w) w.remove(); })
+      .catch(e => { if (here()) box.innerHTML = '<p class="lbwait">' + Acct.errText(e) + '</p>'; });
+  };
   const finish = (menu, r) => {
     if (r === 'reload') { menu.toast('أهلًا فيك! جاري تحميل تقدّمك…'); setTimeout(() => location.reload(), 900); return; }
     menu.toast('تم تسجيل الدخول ✅'); menu.openProfile();
@@ -245,6 +293,12 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
       return true;
     }
     if (a === 'acapple') { Acct.withApple().then(r => finish(menu, r)).catch(e => menu.toast(Acct.errText(e))); return true; }
+    if (a === 'acgoogle') {
+      if (Acct.gNative()) Acct.withGoogleNative().then(r => finish(menu, r)).catch(e => menu.toast(Acct.errText(e)));
+      else if (Acct.native()) menu.toast(Acct.errText(new Error('provider not enabled')));
+      else menu.openGoogleLogin();
+      return true;
+    }
     if (a === 'acout') { Acct.signOut().then(() => { menu.toast('تم تسجيل الخروج'); menu.openProfile(); }); return true; }
     if (a === 'lbme') { menu.openProfile(); return true; }
     if (a === 'acdel') { menu._modal('<div class="pf3">' + top('حذف الحساب') + '<p>بينحذف حسابك وكؤوسك من السيرفر نهائيًا، وما نقدر نرجعها.</p><div class="mbtns"><button class="gold sm" data-act="acdelgo">احذف حسابي</button><button class="gold sm" data-act="lbme">لا، رجوع</button></div></div>', true); return true; }
@@ -297,7 +351,8 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
     'الملف الشخصي': 'Profile', 'الترتيب العالمي': 'World ranking', 'الترتيب': 'Ranking', 'العالم': 'World', 'سجلّي': 'My record', 'تحديات اليوم': "Today's challenges", 'الإنجازات': 'Achievements',
     'إحصائياتي': 'My stats', 'المودات': 'Modes', 'فوز': 'Wins', 'خسارة': 'Losses', 'مباريات': 'Matches', 'نسبة الفوز': 'Win rate', 'أعلى كؤوس': 'Best trophies',
     'أطول سلسلة فوز': 'Best win streak', 'ضربات': 'Hits', 'دقة الرمي': 'Accuracy', 'تفادي': 'Dodges', 'أعلى ذهب': 'Best gold', 'صمود بالمطر': 'Rain survival', 'المستوى': 'Level',
-    'رجوع': 'Back', 'تسجيل خروج': 'Sign out', 'الدخول بـ Apple': 'Sign in with Apple', '✉️ الدخول بالإيميل': '✉️ Sign in with e-mail', 'الدخول بالإيميل': 'Sign in with e-mail',
+    'رجوع': 'Back', 'تسجيل خروج': 'Sign out', 'الدخول بـ Apple': 'Sign in with Apple', 'الدخول بـ Google': 'Sign in with Google',
+    'دوس الزر واختر حساب Google حقك.': 'Tap the button and pick your Google account.', '✉️ الدخول بالإيميل': '✉️ Sign in with e-mail', 'الدخول بالإيميل': 'Sign in with e-mail',
     'أنت تلعب كضيف. سجّل دخول عشان تنحفظ كؤوسك وتقدّمك وتقدر تلعب من أي جهاز.': "You're playing as a guest. Sign in to keep your trophies and progress and play on any device.",
     '✅ حساب محفوظ': '✅ Account saved', '👤 ضيف': '👤 Guest', 'الإيميل': 'E-mail', 'كلمة السر': 'Password', 'دخول': 'Sign in', '6 حروف أو أكثر': '6 characters or more',
     'اكتب إيميلك وكلمة سر. إذا ما عندك حساب، نسوي لك واحد على طول.': "Type your e-mail and a password. If you don't have an account, we make one right away.",

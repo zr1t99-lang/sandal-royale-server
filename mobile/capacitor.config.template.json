@@ -11,6 +11,7 @@
   },
   "plugins": {
     "StatusBar": { "style": "DARK", "overlaysWebView": true },
-    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 800, "backgroundColor": "#1b0f08", "showSpinner": false }
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 800, "backgroundColor": "#1b0f08", "showSpinner": false },
+    "SocialLogin": { "providers": { "google": true, "facebook": false, "apple": false, "twitter": false } }
   }
 }
