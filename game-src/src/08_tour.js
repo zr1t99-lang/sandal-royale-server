@@ -180,7 +180,7 @@ const Tour = {
   },
   openEarn(menu) {
     menu._modal('<h2>عملات مجانية</h2><div class="tbal">رصيدك ' + coinImg() + ' ' + Profile.d.coins + '</div><div class="e2row">' +
-      '<div class="e2 hr"><img alt="" src="ui/menu/ic_hour.webp"><b>كل ساعة <bdi dir="ltr">+' + HOUR_COINS + '</bdi></b><small>ما تتجمّع، فلا تنساها!</small><div data-v="hourst">' + this._hourBtn() + '</div></div>' +
+      '<div class="e2 hr"><img alt="" src="ui/menu/ic_clock.webp"><b>كل ساعة <bdi dir="ltr">+' + HOUR_COINS + '</bdi></b><small>ما تتجمّع، فلا تنساها!</small><div data-v="hourst">' + this._hourBtn() + '</div></div>' +
       '<div class="e2 ad"><img alt="" src="ui/menu/ic_ad.webp"><b>شاهد إعلان <bdi dir="ltr">+' + AD_COINS + '</bdi></b><small>بأي وقت، بدون انتظار</small><div><button class="gold" data-act="ad">شاهد ▶</button></div></div>' +
       '</div><button class="gold sm" data-act="close">رجوع</button>', true);
   },
@@ -343,7 +343,7 @@ const Tour = {
   // ---------- coin win show (on the win screen) ----------
   coinWin(amount, title, sub) {
     const w = this.cw; cancelAnimationFrame(this._cwR);
-    w.className = ''; w.innerHTML = '<div class="rays"></div><div class="ttl">' + title + '</div><img class="big" alt="" src="ui/coin.png"><div class="amt">+<span>0</span></div><div class="sub">' + (sub || '') + '</div><div class="tap">دوس عشان تكمل</div>';
+    w.className = ''; w.innerHTML = '<div class="rays"></div><div class="ttl">' + title + '</div><img class="big" alt="" src="ui/coin_big.webp"><div class="amt">+<span>0</span></div><div class="sub">' + (sub || '') + '</div><div class="tap">دوس عشان تكمل</div>';
     void w.offsetWidth; w.classList.add('on'); this._cwT0 = performance.now(); SR_AUDIO.sfx('win');
     const num = w.querySelector('.amt span'), W = innerWidth, H = innerHeight, cx = W / 2, cy = H * 0.45, parts = [], COLS = ['#ffd23a', '#ff5a5a', '#5ad0ff', '#8aff6a', '#ff8ae0', '#fff'];
     const add = (coin, k) => { const e = document.createElement('img'); if (coin) { e.src = 'ui/coin.png'; e.className = 'fc'; } else { e.className = 'cf'; e.style.background = COLS[(Math.random() * COLS.length) | 0]; e.removeAttribute('src'); }

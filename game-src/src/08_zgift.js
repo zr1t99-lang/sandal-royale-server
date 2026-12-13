@@ -134,7 +134,7 @@ const Gift = {
   },
   // ---------------- sending ----------------
   _barButton(menu) {
-    const it = menu._lkSel, bar = menu.sx.querySelector('.sx-bar'); if (!it || !bar || !it.price) return;
+    const it = menu._lkSel, bar = menu.sx.querySelector('.sx-bar'); if (!it || !bar || !it.price || it.cur) return;
     const b = document.createElement('button'); b.className = 'sx-btn sx-gift'; b.dataset.gift = it.id; b.innerHTML = '🎁 أهدِ'; bar.insertBefore(b, bar.lastElementChild);
   },
   openSend(it) {

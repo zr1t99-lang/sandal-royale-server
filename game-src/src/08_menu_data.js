@@ -53,6 +53,8 @@ const SHOP_ITEMS = [
   { id: 'thobe:u_purple', cat: 'thobe', char: 'uncle', key: 'u_purple', name: 'وزار بنفسجي', price: 350 },
   { id: 'thobe:u_pink', cat: 'thobe', char: 'uncle', key: 'u_pink', name: 'وزار وردي', price: 450 },
   { id: 'thobe:u_black', cat: 'thobe', char: 'uncle', key: 'u_black', name: 'وزار أسود', price: 600 },
+  // premium: bought with gems (cur: 'gems'); never in daily offers, chests, random gifts or friend gifts
+  { id: 'thobe:u_gold', cat: 'thobe', char: 'uncle', key: 'u_gold', name: 'وزار ذهبي', price: 100, cur: 'gems' },
   { id: 'thobe:k_base', cat: 'thobe', char: 'girl', key: 'k_base', name: 'أفرول أصفر', price: 0 },
   { id: 'thobe:k_blue', cat: 'thobe', char: 'girl', key: 'k_blue', name: 'أفرول أزرق', price: 250 },
   { id: 'thobe:k_pink', cat: 'thobe', char: 'girl', key: 'k_pink', name: 'أفرول وردي', price: 300 },
@@ -208,8 +210,8 @@ const Profile = {
   owns(id) { return !!this.d.owned[id]; },
   buy(id) {
     const it = SHOP_ITEMS.find(x => x.id === id); if (!it || this.owns(id)) return { ok: false };
-    const price = this.priceOf(it); if (this.d.coins < price) return { ok: false, need: price - this.d.coins };
-    this.d.coins -= price; this.d.owned[id] = 1; const news = []; this._ach('buy1', news); this.equip(it); this.save(); return { ok: true, news };
+    const cur = it.cur || 'coins', price = this.priceOf(it); if (this.d[cur] < price) return { ok: false, need: price - this.d[cur], cur };
+    this.d[cur] -= price; this.d.owned[id] = 1; const news = []; this._ach('buy1', news); this.equip(it); this.save(); return { ok: true, news };
   },
   // the outfit is remembered per character: switching character brings its own outfit back
   equip(it) {
@@ -232,14 +234,14 @@ const Profile = {
     const day = new Date().toISOString().slice(0, 10);
     let seed = 7; for (const ch of day) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
     const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
-    const big = SHOP_ITEMS.filter(x => x.price >= 700), rest = SHOP_ITEMS.filter(x => x.price > 0 && x.price < 900 && x.cat !== 'char'), pick = a => a.splice((rnd() * a.length) | 0, 1)[0];
+    const big = SHOP_ITEMS.filter(x => x.price >= 700 && !x.cur), rest = SHOP_ITEMS.filter(x => x.price > 0 && x.price < 900 && x.cat !== 'char' && !x.cur), pick = a => a.splice((rnd() * a.length) | 0, 1)[0];
     const hero = pick(big), list = [], used = {};
     while (list.length < 6 && rest.length) { const it = pick(rest); if (it.id === hero.id || (used[it.cat] || 0) >= 2) continue; used[it.cat] = (used[it.cat] || 0) + 1; list.push(it); }
     const off = {}; off[hero.id] = 15; off[list[0].id] = 30; off[list[2].id] = 20;
     const end = new Date(day + 'T00:00:00Z').getTime() + 864e5;
     return { day, hero, list, off, left: Math.max(0, end - Date.now()) };
   },
-  priceOf(it) { const o = this.shopToday().off[it.id]; return o ? Math.round(it.price * (100 - o) / 1000) * 10 : it.price; },
+  priceOf(it) { if (it.cur) return it.price; const o =this.shopToday().off[it.id]; return o ? Math.round(it.price * (100 - o) / 1000) * 10 : it.price; },
   QUALITY: { low: 1, medium: 1.5, high: 2, ultra: 3 }       // device-pixel-ratio cap per graphics quality
 };
 Profile.load();

@@ -13,7 +13,7 @@ const OUTFIT_RANGE = { grandma: [0.805, 0.085, 0.45], uncle: [0.46, 0.22, 0.18],
 // outfit key -> [hue shift, saturation x, brightness x]
 const OUTFIT_SHIFT = {
   g_base: null, g_green: [-0.36, 0.9, 1.05], g_blue: [-0.2, 0.95, 1.25], g_red: [0.19, 1, 1.35], g_teal: [-0.3, 0.95, 1.35], g_black: [0, 0.12, 0.62], g_gold: [0.32, 0.95, 2.1],
-  u_base: null, u_red: [0.41, 1.05, 1.1], u_purple: [0.2, 0.9, 1.1], u_orange: [0.5, 1.1, 1.25], u_black: [0, 0.1, 0.6], u_pink: [0.32, 1, 1.35],
+  u_base: null, u_red: [0.41, 1.05, 1.1], u_purple: [0.2, 0.9, 1.1], u_orange: [0.5, 1.1, 1.25], u_black: [0, 0.1, 0.6], u_pink: [0.32, 1, 1.35], u_gold: [0.525, 1.35, 1.55],
   k_base: null, k_pink: [0.78, 0.72, 1], k_blue: [0.45, 0.85, 1], k_green: [0.24, 0.8, 0.85], k_purple: [0.64, 0.75, 0.95], k_red: [0.87, 0.95, 0.92]
 };
 const BLANK_LOOK = { char: 'boy', thobe: 'white', acc: 'none', hat: 'none', sandal: 'classic', trail: 'none', dance: 'hip', emote: 'wave', dodge: 'duck' };

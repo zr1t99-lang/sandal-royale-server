@@ -7,7 +7,7 @@ const RARITY = {
   rare: { n: 'نادر', c: '#d48bff', c2: '#7a2bd6' },
   legend: { n: 'أسطوري', c: '#ffd75e', c2: '#e07a10' }
 };
-const rarityOf = it => it.price <= 200 ? 'common' : it.price <= 500 ? 'rare' : 'legend';
+const rarityOf = it => it.cur === 'gems' ? 'legend' : it.price <= 200 ? 'common' : it.price <= 500 ? 'rare' : 'legend';
 const CHESTS = {
   daily: { n: 'هدية اليوم', odds: { common: 55, rare: 35, legend: 10 } },
   wood: { n: 'صندوق النعال', price: 300, cur: 'coins', odds: { common: 60, rare: 32, legend: 8 } },
@@ -28,7 +28,7 @@ const Rewards = {
   nextDay() { const g = this.gift(); if (!this.giftReady()) return g.streak; return g.last === yesterday() ? (g.streak % 7) + 1 : 1; },
   msToMidnight() { const d = new Date(), m = new Date(d); m.setHours(24, 0, 0, 0); return m - d; },
   _pickItem(odds, min) {
-    const free = r => SHOP_ITEMS.filter(i => i.price > 0 && i.cat !== 'char' && !Profile.owns(i.id) && (!i.char || Profile.owns('char:' + i.char)) && rarityOf(i) === r);
+    const free = r => SHOP_ITEMS.filter(i => i.price > 0 && !i.cur && i.cat !== 'char' && !Profile.owns(i.id) && (!i.char || Profile.owns('char:' + i.char)) && rarityOf(i) === r);
     const order = ['common', 'rare', 'legend'], lo = min ? order.indexOf(min) : 0;
     let tot = 0; const w = order.map((r, i) => { const x = i < lo || !free(r).length ? 0 : (odds[r] || 0); tot += x; return x; });
     if (!tot) { for (let i = order.length - 1; i >= 0; i--) if (free(order[i]).length) { const f = free(order[i]); return f[Math.floor(Math.random() * f.length)]; } return null; }

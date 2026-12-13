@@ -30,7 +30,7 @@ body.lang-en .m3b b{font-size:calc(var(--u)*40)}body.lang-en .m3b.ye b{font-size
 /* top bar: real elements pinned to the screen corners (the painted ones are erased from main_clean2.jpg)
    --tl / --tr = gap from the physical screen edge (set in JS, bigger on phones with rounded corners) */
 #menu2{--tl:12px;--tr:12px}
-@supports (height:100dvh){#menu2{--vh:calc(100dvh - var(--st) - var(--sb))}}
+@supports (height:100dvh){#menu2{--vh:calc(100dvh - var(--st))}}
 .m3tl{position:absolute;z-index:6;top:calc(var(--u)*30);left:calc(var(--tl) - var(--sl) - var(--band));height:calc(var(--u)*136);display:flex;align-items:center;direction:ltr;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .m3tl:active{transform:scale(.97)}
 .m3tl .av{position:relative;z-index:2;width:calc(var(--u)*136);height:calc(var(--u)*136);border-radius:50%;filter:drop-shadow(0 calc(var(--u)*6) calc(var(--u)*6) rgba(0,0,0,.45));pointer-events:none}
@@ -61,7 +61,7 @@ body.lang-en .m3b b{font-size:calc(var(--u)*40)}body.lang-en .m3b.ye b{font-size
     art.querySelectorAll('.hit').forEach(h => { if (['solo', 'cpu', 'chars', 'board', 'shop', 'play', 'online'].includes(h.dataset.act)) h.remove(); });
     const p = document.createElement('div'); p.className = 'm3p';
     p.innerHTML =
-      '<button class="m3b ye" data-act="solo" aria-label="أونلاين"><span class="sh"></span><img alt="" src="ui/menu/ic_cup.webp"><span class="tx"><b>أونلاين</b><small>بطولة 1 ضد 1 · الفايز ياخذ الضعف</small></span></button>' +
+      '<button class="m3b ye" data-act="solo" aria-label="أونلاين"><span class="sh"></span><img alt="" src="ui/menu/ic_cup.webp"><span class="tx"><b>أونلاين</b></span></button>' +
       '<button class="m3b bl bot" data-act="cpu" aria-label="ضد الكمبيوتر"><span class="sh"></span><img alt="" src="ui/menu/ic_robot.webp"><b>ضد الكمبيوتر</b></button>' +
       '<button class="m3b" data-act="chars" aria-label="الشخصيات"><span class="sh"></span><img alt="" src="' + ICON.chars + '"><b>الشخصيات</b></button>' +
       '<button class="m3b bl" data-act="board" aria-label="الترتيب"><span class="sh"></span><img alt="" src="' + ICON.board + '"><b>الترتيب</b></button>' +

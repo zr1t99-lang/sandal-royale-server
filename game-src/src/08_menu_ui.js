@@ -10,10 +10,10 @@
 const MENU_CSS = `
 #menu2{position:absolute;inset:0;display:none;z-index:10;overflow:hidden;overflow:clip;opacity:0;transition:opacity .45s;direction:rtl;touch-action:manipulation;-webkit-text-size-adjust:100%;
   --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
-  --vw:calc(100vw - var(--sl) - var(--sr));--vh:calc(100vh - var(--st) - var(--sb));
+  --vw:calc(100vw - var(--sl) - var(--sr));--vh:calc(100vh - var(--st));
   --aw:min(var(--vw),calc(var(--vh)*1.77683));--ah:calc(var(--aw)/1.77683);--u:calc(var(--aw)/1672);--m:min(calc(100vw/700),calc(100vh/400));
   font-family:'Baloo Bhaijaan 2','Tajawal','Segoe UI',system-ui,sans-serif;color:#fff;background:#120a10}
-@supports (height:100dvh){#menu2{--vh:calc(100dvh - var(--st) - var(--sb));--m:min(calc(100vw/700),calc(100dvh/400))}}
+@supports (height:100dvh){#menu2{--vh:calc(100dvh - var(--st));--m:min(calc(100vw/700),calc(100dvh/400))}}
 #menu2.vis{opacity:1}
 body.mode-menu #menu2{display:block}
 body.mode-menu #stage{opacity:0;pointer-events:none;background:transparent;inset:auto;left:50%;top:0;width:min(100vw,56.25vh);height:100%;transform:translateX(-50%);z-index:2}

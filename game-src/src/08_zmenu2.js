@@ -124,7 +124,7 @@ const Wheel = {
   ready() { return this.d().wheelDay !== dayKey(); },
   msLeft() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return m - n; },
   _pickItem() {
-    const pool = SHOP_ITEMS.filter(i => i.price > 0 && !Profile.owns(i.id) && !(i.cat === 'thobe' && i.char && !Profile.owns('char:' + i.char))); if (!pool.length) return null;
+    const pool = SHOP_ITEMS.filter(i => i.price > 0 && !i.cur && !Profile.owns(i.id) && !(i.cat === 'thobe' && i.char && !Profile.owns('char:' + i.char))); if (!pool.length) return null;
     const w = pool.map(i => Math.pow(i.price, -1.4)), sum = w.reduce((a, b) => a + b, 0); let r = Math.random() * sum;
     for (let k = 0; k < pool.length; k++) { r -= w[k]; if (r <= 0) return pool[k]; } return pool[pool.length - 1];
   },
@@ -238,7 +238,7 @@ window.Wheel = Wheel;
     add('div', 'm2-lbl b', PC(1115, 806, 240, 50), '<span>الترتيب</span>');
     add('div', 'm2-lbl p', PC(1388, 810, 240, 50), '<span>المتجر</span>');
     // hourly coins + ad, styled like the wheel / chest
-    const h = add('button', 'giftb m2-sm hour', PC(150, 600, 176, 176), '<div class="gc"><img alt="" src="ui/menu/ic_hour.webp"><span class="gbadge">!</span></div><span class="gl">كل ساعة</span><span class="gt"></span>'); h.dataset.act = 'hour'; h.setAttribute('aria-label', 'عملات كل ساعة');
+    const h = add('button', 'giftb m2-sm hour', PC(150, 600, 176, 176), '<div class="gc"><img alt="" src="ui/menu/ic_clock.webp"><span class="gbadge">!</span></div><span class="gl">كل ساعة</span><span class="gt"></span>'); h.dataset.act = 'hour'; h.setAttribute('aria-label', 'عملات كل ساعة');
     const a = add('button', 'giftb m2-sm ad ready', PC(150, 800, 176, 176), '<div class="gc"><img alt="" src="ui/menu/ic_ad.webp"></div><span class="gl">شاهد إعلان</span><span class="gt"><bdi dir="ltr">+' + AD_COINS + '</bdi></span>'); a.dataset.act = 'ad'; a.setAttribute('aria-label', 'شاهد إعلان');
     this._tick();
   };
@@ -266,7 +266,7 @@ window.Wheel = Wheel;
       btn = '<button class="gold sm" data-act="lquit">انسحب</button><button class="gold l2go" data-act="lcont">كمّل ضد ' + S.tag + ' ▶</button>'; }
     else {
       top = '<div class="l2pz"><div class="fee"><small>رسوم الدخول</small><b>' + C + ' ' + LADDER_FEE + '</b></div><div class="prz"><small>الجائزة الكبرى</small><b>' + C + ' ' + total + '</b><em>فز على الثلاثة</em></div></div>';
-      btn = '<button class="gold sm" data-act="close">رجوع</button>' + (c >= LADDER_FEE ? '<button class="gold l2go" data-act="lstart">ادفع <bdi dir="ltr">' + LADDER_FEE + '</bdi> ' + C + ' وابدأ ▶</button>' : '<button class="gold l2go" data-act="earn">🔒 تحتاج ' + (LADDER_FEE - c) + ' عملة — خذ عملات مجانية</button>'); }
+      btn = '<button class="gold sm" data-act="close">رجوع</button>' + (c >= LADDER_FEE ? '<button class="gold l2go" data-act="lstart">العب <small>' + C + '<bdi dir="ltr">' + LADDER_FEE + '</bdi></small></button>' : '<button class="gold l2go" data-act="earn">🔒 تحتاج ' + (LADDER_FEE - c) + ' عملة — خذ عملات مجانية</button>'); }
     menu._modal('<h2 class="l2h"><img alt="" src="ui/menu/ic_robot.webp"> ضد الكمبيوتر</h2>' + top + '<div class="l2row">' + row + '</div><p class="l2rule">كل ما فزت تاخذ جائزته على طول · إذا خسرت ينتهي التحدي وتبقى لك جوائزك</p><div class="l2b">' + btn + '</div>', true);
   };
 })();

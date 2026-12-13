@@ -27,7 +27,7 @@ Object.assign(MenuController.prototype, {
   _sxWorn(it) { const E = Profile.d.equip; return it.cat === 'thobe' ? (it.char || 'boy') === E.char && E.thobe === it.key : E[it.cat] === it.key; },
   _sxCard(it, act, o) {
     o = o || {}; const own = Profile.owns(it.id), p = Profile.priceOf(it), off = !own && Profile.shopToday().off[it.id], r = it.price ? rarityOf(it) : 'common';
-    const foot = this._sxWorn(it) ? '<div class="sx-p eq">✔ لابسه</div>' : own ? '<div class="sx-p own">عندك</div>' : '<div class="sx-p' + (Profile.d.coins < p ? ' no' : '') + '">' + COIN_I + shopNum(p) + (off ? ' <s>' + shopNum(it.price) + '</s>' : '') + '</div>';
+    const foot = this._sxWorn(it) ? '<div class="sx-p eq">✔ لابسه</div>' : own ? '<div class="sx-p own">عندك</div>' : '<div class="sx-p' + (Profile.d[it.cur || 'coins'] < p ? ' no' : '') + '">' + (it.cur === 'gems' ? GEM_I : COIN_I) + shopNum(p) + (off ? ' <s>' + shopNum(it.price) + '</s>' : '') + '</div>';
     return '<div class="sx-c ' + r + (o.big ? ' big' : '') + (o.sel ? ' sel' : '') + '" data-sx="' + act + '|' + it.id + '" data-id="' + it.id + '">' + (off ? '<div class="sx-off">-' + off + '%</div>' : '') +
       '<div class="sx-in">' + (o.big ? '<div class="sx-tag">' + RARITY[r].n + '</div>' : '') + '<div class="sx-im">' + shopPic(it) + '</div><div class="sx-n">' + it.name + '</div>' + foot + '</div></div>';
   },
@@ -37,7 +37,7 @@ Object.assign(MenuController.prototype, {
     const odds = k => ['common', 'rare', 'legend'].filter(r => CHESTS[k].odds[r]).map(r => RARITY[r].n + ' ' + CHESTS[k].odds[r] + '٪').join(' · ');
     const chest = k => { const C = CHESTS[k]; return '<div class="sx-c sx-chest big ' + (k === 'royal' ? 'legend' : 'rare') + '" data-sx="chest|' + k + '"><div class="sx-in"><div class="chv">' + chestSVG(k) + '</div><div class="sx-n">' + C.n + '</div><div class="sx-odds">' + odds(k) + '<br>غرض ما عندك + عملات</div><div class="sx-p' + (P[C.cur] < C.price ? ' no' : '') + '">' + (C.cur === 'gems' ? GEM_I : COIN_I) + C.price + '</div></div></div>'; };
     const sec = (id, h, body, cls) => '<div class="sx-sec" data-sec="' + id + '"><div class="sx-h">' + h + '</div><div class="sx-grid ' + (cls || '') + '">' + body + '</div></div>';
-    const cats = SHOP_CATS.map(([k, t]) => { const L = SHOP_ITEMS.filter(i => i.cat === k && i.price > 0).sort((a, b) => Profile.owns(a.id) - Profile.owns(b.id) || a.price - b.price); return sec(k, t, L.map(i => this._sxCard(i, 'open', { big: k === 'char' })).join(''), k === 'char' ? 'wide' : ''); }).join('');
+    const cats = SHOP_CATS.map(([k, t]) => { const L = SHOP_ITEMS.filter(i => i.cat === k && i.price > 0).sort((a, b) => Profile.owns(a.id) - Profile.owns(b.id) || (a.cur ? 1e6 : 0) + a.price - (b.cur ? 1e6 : 0) - b.price); return sec(k, t, L.map(i => this._sxCard(i, 'open', { big: k === 'char' })).join(''), k === 'char' ? 'wide' : ''); }).join('');
     const tabs = [['today', 'عروض اليوم'], ['chest', 'الصناديق']].concat(SHOP_CATS);
     e.innerHTML = this._sxTop('المتجر', 'locker', 'خزانتي') + '<div class="sx-strip">' +
       sec('today', 'عروض اليوم <span class="t" data-left></span>', this._sxCard(T.hero, 'open', { big: true }) + T.list.map(i => this._sxCard(i, 'open')).join(''), 'today') +
@@ -104,7 +104,7 @@ Object.assign(MenuController.prototype, {
     s.wear(Profile.lookWith(it));
     if (s.char) s.char.revive(); s.demoT = 0; s._trailOff(); if (it.cat === 'char') s._hello = true;
     this.sx.querySelector('.sx-bar').innerHTML = '<div class="nm">' + it.name + '<small style="color:' + RARITY[r].c + '">' + (it.price ? RARITY[r].n : 'مجاني') + '</small></div>' +
-      (this._lkNeeds(it) ? '<button class="sx-btn sx-buy" data-sx="open|char:' + it.char + '">خذ شخصية ' + CHARS[it.char].name + '</button>' : this._sxWorn(it) ? '<div class="sx-buy eq">✔ لابسه</div>' : own ? '<button class="sx-btn sx-buy" data-sx="buy">البسه</button>' : '<button class="sx-btn sx-buy' + (Profile.d.coins < p ? ' no' : '') + '" data-sx="buy">شراء ' + COIN_I + '<b>' + shopNum(p) + '</b></button>');
+      (this._lkNeeds(it) ? '<button class="sx-btn sx-buy" data-sx="open|char:' + it.char + '">خذ شخصية ' + CHARS[it.char].name + '</button>' : this._sxWorn(it) ? '<div class="sx-buy eq">✔ لابسه</div>' : own ? '<button class="sx-btn sx-buy" data-sx="buy">البسه</button>' : '<button class="sx-btn sx-buy' + (Profile.d[it.cur || 'coins'] < p ? ' no' : '') + '" data-sx="buy">شراء ' + (it.cur === 'gems' ? GEM_I : COIN_I) + '<b>' + shopNum(p) + '</b></button>');
   },
   _lkEquip(it) { if (it.cat === 'thobe' && Profile.d.equip.char !== (it.char || 'boy') && Profile.owns('char:' + (it.char || 'boy'))) Profile.equip(SHOP_ITEMS.find(x => x.id === 'char:' + (it.char || 'boy'))); Profile.equip(it); },
   // an outfit of a character the player does not have yet: the character comes first
@@ -117,9 +117,9 @@ Object.assign(MenuController.prototype, {
     const it = this._lkSel, s = this.stage; if (!it) return;
     if (Profile.owns(it.id)) { this._lkEquip(it); SR_AUDIO.sfx('click'); this._lkGrid(); this._lkTry(); return; }
     const r = Profile.buy(it.id);
-    if (!r.ok) { this._sxShake(this.sx.querySelector('.sx-buy')); this.toast('ناقصك ' + shopNum(r.need) + ' عملة — العب واجمع!'); return; }
+    if (!r.ok) { this._sxShake(this.sx.querySelector('.sx-buy')); this.toast(r.cur === 'gems' ? 'ناقصك ' + r.need + ' 💎 — اشترِ جواهر من زر + فوق' : 'ناقصك ' + shopNum(r.need) + ' عملة — العب واجمع!'); return; }
     this._lkEquip(it); SR_AUDIO.sfx('coin'); Buzz('medium'); this.toast('مبروك! صار عندك: ' + it.name); (r.news || []).forEach((n, i) => setTimeout(() => this.toast(n), 1800 * (i + 1)));
-    this.sx.querySelector('[data-k=coins] span').textContent = shopNum(Profile.d.coins);
+    this.sx.querySelector('[data-k=coins] span').textContent = shopNum(Profile.d.coins); const gp = this.sx.querySelector('[data-k=gems] span'); if (gp) gp.textContent = shopNum(Profile.d.gems);
     this._lkGrid(); this._lkTry(); s._hello = false;
     if (!['dance', 'emote', 'dodge', 'trail'].includes(it.cat) && s.char.ready) s.char.playSequence([{ key: 'd_jump', t0: 0.3, t1: 1.9, rate: 1.3 }]);      // a happy jump
   }
