@@ -35,7 +35,7 @@ class LockerStage {
   _sandal() {                      // the equipped sandal in the right hand
     const c = this.char; if (!c || !c.ready || !c.hand || !this.look) return;
     [...c.hand.children].forEach(x => { if (x.userData.sx) c.hand.remove(x); });
-    const m = makeSandalMesh(this.look.sandal); m.userData.sx = 1; m.scale.setScalar(1 / (c.scale || 1)); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0); c.hand.add(m); this._held = m;
+    const m = makeSandalMesh(this.look.sandal); m.userData.sx = 1; sandalGrip(m, c); c.hand.add(m); this._held = m;
   }
   // 'locker' = on the carpet; 'podium' = the waiting room, where the painted podium is part of the picture
   mode(m) { this.hero = m === 'podium'; this.plat.visible = !this.hero; if (this.hero) { this.yaw = 0; this.vy = 0; this.show('podium'); } }

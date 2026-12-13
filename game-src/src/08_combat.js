@@ -51,6 +51,28 @@ function makeSandalMesh(skin) {
   const post = new THREE.Mesh(_SG.post, T.strap); post.position.set(0, 0.03, 0.1); g.add(post);
   return g;
 }
+// a sandal held in the right hand: heel inside the closed fist, the rest sticking out past the thumb (GLBCharacter curls the fingers)
+// Worked out from each body's own hand bones (the four rigs point their hand axes differently):
+// F = along the fingers, T = across the knuckles toward the thumb, N = F x T (out of the back of the hand).
+// grandma's hand has no finger bones (her fist is modelled), so her grip is set by hand
+const GRIP_FIX = { grandma: { z: [0.74, 0.15, 0.66], y: [0.01, -0.94, 0.3], p: [0.05, 0.08, 0.06] } };
+function sandalGrip(m, c) {
+  m.userData.grip = 1; m.scale.setScalar(1 / ((c && c.scale) || 1));
+  const B = c && c.bones; if (!B || !c.hand) { m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0); return m; }
+  let g = c._grip; if (!g || g.id !== c.charId) {
+    const V = THREE.Vector3, fx = GRIP_FIX[c.charId];
+    if (fx) { const Z = new V(...fx.z).normalize(), Y = new V(...fx.y); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); g = c._grip = { id: c.charId, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(Y, Z), Y, Z)), p: new V(...fx.p) }; m.position.copy(g.p); m.quaternion.copy(g.q); return m; }
+    let F = new V(0, 1, 0), T = new V(0, 0, 1), L = 0.14;
+    if (B.RightHandMiddle1 && B.RightHandIndex1 && B.RightHandPinky1) {
+      const mid = B.RightHandMiddle1.position; L = mid.length(); F = mid.clone().normalize();
+      T = new V().subVectors(B.RightHandIndex1.position, B.RightHandPinky1.position); T.addScaledVector(F, -T.dot(F)).normalize();
+    }
+    const N = new V().crossVectors(F, T), Z = T.clone().addScaledVector(F, 0.8).addScaledVector(N, 0.55).normalize(), Y = N.clone().negate(); Y.addScaledVector(Z, -Y.dot(Z)).normalize();
+    const X = new V().crossVectors(Y, Z);
+    g = c._grip = { id: c.charId, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)), p: new V().addScaledVector(N, -0.2 * L).addScaledVector(F, 0.75 * L).addScaledVector(T, 0.55 * L) };
+  }
+  m.position.copy(g.p); m.quaternion.copy(g.q); return m;
+}
 const TRAILS = { sparkle: [[1, 0.85, 0.3], [1, 1, 0.7]], fire: [[1, 0.5, 0.1], [1, 0.25, 0.05], [1, 0.8, 0.3]], rainbow: [[1, 0.3, 0.3], [1, 0.7, 0.2], [1, 1, 0.3], [0.3, 1, 0.4], [0.3, 0.6, 1], [0.7, 0.4, 1]], mint: [[0.4, 1, 0.8], [0.7, 1, 1]],
   ice: [[0.5, 0.85, 1], [0.9, 1, 1]], pink: [[1, 0.35, 0.8], [1, 0.75, 0.95], [1, 1, 1]], royal: [[0.7, 0.35, 1], [1, 0.85, 0.3], [0.95, 0.6, 1]] };
 
@@ -372,6 +394,7 @@ class Combat {
       this.lastResult = Profile.finishMatch({ mode: this.modeId, won: winner === me, opponents: this.active.length, stats: me.stats, score: me.score, flawless: me.hearts === COMBAT.hearts, survived: this.clock, rank });
       if (this.menu) this.menu.pendingReward = this.lastResult;
       Tour.onFinish(this, winner === me);
+      try { if (window.Acct) Acct.onMatch(winner === me, this.net ? 'online' : 'bot'); } catch (e) { }
     }
     SR_AUDIO.music(null);
   }
@@ -384,8 +407,7 @@ class Combat {
     const hm = this.mode.heldMesh(f);
     let m = hm;
     if (!m) {
-      m = makeSandalMesh(this._look(f).sandal); const s = f.char.scale || 1;
-      m.scale.setScalar(1 / s); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0);
+      m = makeSandalMesh(this._look(f).sandal); sandalGrip(m, f.char);
       if (f.char.hand) f.char.hand.add(m); else { m.position.set(f.pos.x, 1.0, f.pos.z); m.scale.setScalar(1); this.scene.add(m); }   // no hand bone when running on the procedural fallback
     }
     f.held = m; f.heldKeep = !!hm;

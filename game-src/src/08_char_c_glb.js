@@ -124,7 +124,7 @@ class GLBCharacter {
     if (old) {                                   // carry over the held sandal and the render layer, drop the old body
       old.mixer.stopAllAction(); this.root.remove(old.holder);
       model.traverse(o => { o.layers.mask = old.skinned.layers.mask; });
-      old.hand.children.slice().forEach(c => { if (c.isBone) return; this.hand.add(c); c.scale.multiplyScalar(old.scale / s); });
+      old.hand.children.slice().forEach(c => { if (c.isBone) return; this.hand.add(c); if (c.userData.grip) sandalGrip(c, this); else c.scale.multiplyScalar(old.scale / s); });
       old.skinned.skeleton.dispose(); if (this._cos) old.skinned.material.dispose();
     }
     this._cos = null; this._acc = {}; this._lookDirty = !!this._look;
@@ -306,6 +306,11 @@ class GLBCharacter {
     this.mixer.update(0);
     const E = new THREE.Euler();
     const add = (bone, x, y, z) => { if (!bone || (!x && !y && !z)) return; const q = new THREE.Quaternion().setFromEuler(E.set(x, y, z)); bone.quaternion.multiply(q); this._ov.push({ bone, q }); };
+    // a closed fist while something (the sandal) is in the right hand
+    if (this.hand && this.hand.children.some(o => !o.isBone && o.visible)) {
+      ['Index', 'Middle', 'Ring', 'Pinky'].forEach((f, j) => [1, 2, 3].forEach(i => add(this.bones['RightHand' + f + i], 0, 0, i === 1 ? 1.05 + j * 0.06 : 1.25)));
+      [1, 2, 3].forEach(i => add(this.bones['RightHandThumb' + i], 0.3, 0, 0.5));
+    }
     if (squat > 0.001) {
       const a = squat;
       DODGE_POSE.forEach(([n, x]) => this._crouchBone(n).forEach(bn => add(bn, x * a, 0, 0)));

@@ -67,7 +67,7 @@ class MenuScene {
   }
   _holdSandal(o) {
     const c = o.char; if (!c.hand) return;
-    const m = makeSandalMesh(Profile.d.equip.sandal); m.scale.setScalar(1 / (c.scale || 1)); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0);
+    const m = makeSandalMesh(Profile.d.equip.sandal); sandalGrip(m, c);
     c.hand.add(m); o.held = m; m.traverse(x => x.layers.set(o.layer));
   }
   _heroPlace(cfg) {

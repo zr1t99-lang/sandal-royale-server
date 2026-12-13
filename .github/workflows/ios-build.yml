@@ -121,6 +121,10 @@ jobs:
           # same id → App Store "CFBundleIdentifier Collision").
           perl -pi -e "s/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/g" ios/App/App.xcodeproj/project.pbxproj
           grep -n "PRODUCT_BUNDLE_IDENTIFIER" ios/App/App.xcodeproj/project.pbxproj
+          # Sign in with Apple: the entitlements file and its build setting (App target only)
+          cp App.entitlements ios/App/App/App.entitlements
+          perl -pi -e "s/(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/\$1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App\/App.entitlements;/g" ios/App/App.xcodeproj/project.pbxproj
+          grep -n "CODE_SIGN_ENTITLEMENTS" ios/App/App.xcodeproj/project.pbxproj
 
       - name: Icons and launch screen
         working-directory: mobile
@@ -192,6 +196,8 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive 2>&1 | tee ../../../logs/xcodebuild-archive.log
+          # the archive is unsigned: give the app its entitlements (ad-hoc signature) so the App Store signing at export keeps them
+          codesign --force --sign - --entitlements App/App.entitlements --timestamp=none ../../build/App.xcarchive/Products/Applications/App.app
           cat > ../../build/ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -206,6 +212,10 @@ jobs:
             -exportOptionsPlist ../../build/ExportOptions.plist -exportPath ../../build/export \
             "${AUTH[@]}" 2>&1 | tee ../../../logs/xcodebuild-export.log
           cp ../../build/export/*.ipa "$GITHUB_WORKSPACE/sandal-signed.ipa"
+          rm -rf ../../build/chk && mkdir -p ../../build/chk && unzip -q "$GITHUB_WORKSPACE/sandal-signed.ipa" -d ../../build/chk
+          codesign -d --entitlements - ../../build/chk/Payload/App.app > ../../../logs/entitlements.txt 2>&1 || true
+          cat ../../../logs/entitlements.txt
+          grep -q applesignin ../../../logs/entitlements.txt && echo "Sign in with Apple entitlement: OK" || echo "::warning::the signed app has no Sign in with Apple entitlement"
 
       - name: Upload to TestFlight
         if: inputs.mode == 'testflight'

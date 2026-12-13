@@ -52,7 +52,7 @@ class ModeHot extends ModeBase {
   _detach() { if (this.mesh.parent) this.mesh.parent.remove(this.mesh); }
   _attach(f) {
     this._detach(); const m = this.mesh, s = f.char.scale || 1;
-    if (f.char.hand) { m.scale.setScalar(1 / s); m.position.set(0, 0.07, 0); m.rotation.set(Math.PI / 2, 0, 0); f.char.hand.add(m); }
+    if (f.char.hand) { sandalGrip(m, f.char); f.char.hand.add(m); }
     else { m.scale.setScalar(1); m.position.set(0, 1.0, 0.3); f.actor.group.add(m); }
     m.visible = true;
   }
