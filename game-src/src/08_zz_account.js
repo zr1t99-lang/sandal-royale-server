@@ -100,6 +100,7 @@ const Acct = {
     const tok = res && res.response && res.response.identityToken; if (!tok) throw new Error('cancelled');
     return this._switch(() => this._auth('token?grant_type=id_token', { provider: 'apple', id_token: tok, nonce: raw }));
   },
+  async deleteMe() { await this.rpc('delete_me'); this._store(null); this.me = null; this.board = null; this.sync().catch(() => { }); },
   async signOut() { const t = this.s && this.s.access_token; this._store(null); this.me = null; this.board = null; try { if (t) await this._auth('logout', {}, t); } catch (e) { } this.sync().catch(() => { }); },
   errText(e) {
     const m = (e && (e.message + ' ' + (e.code || ''))) || '';
@@ -193,7 +194,7 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
     const losses = Math.max(0, P.matches - P.wins), rate = P.matches ? Math.round(P.wins / P.matches * 100) : 0, acc = S.throws ? Math.round(S.hits / S.throws * 100) : 0;
     const md = k => S.modes[k] || { m: 0, w: 0 }, u = Acct.s && Acct.s.user;
     let acct;
-    if (Acct.signed()) acct = '<p>✅ مسجّل الدخول ' + (u.provider === 'apple' ? 'بحساب Apple' : '<bdi>' + esc(u.email) + '</bdi>') + ' — كؤوسك وتقدّمك محفوظة بحسابك.</p><div class="btns"><button class="lgbtn out" data-act="acout">تسجيل خروج</button></div>';
+    if (Acct.signed()) acct = '<p>✅ مسجّل الدخول ' + (u.provider === 'apple' ? 'بحساب Apple' : '<bdi>' + esc(u.email) + '</bdi>') + ' — كؤوسك وتقدّمك محفوظة بحسابك.</p><div class="btns"><button class="lgbtn out" data-act="acout">تسجيل خروج</button><button class="lgbtn out" data-act="acdel">حذف الحساب</button></div>';
     else acct = '<p>أنت تلعب كضيف. سجّل دخول عشان تنحفظ كؤوسك وتقدّمك وتقدر تلعب من أي جهاز.</p><div class="btns">' +
       (Acct.apple() ? '<button class="lgbtn ap" data-act="acapple">' + APPLE_SVG + 'الدخول بـ Apple</button>' : '') +
       '<button class="lgbtn em" data-act="acmail">✉️ الدخول بالإيميل</button></div>';
@@ -246,6 +247,8 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
     if (a === 'acapple') { Acct.withApple().then(r => finish(menu, r)).catch(e => menu.toast(Acct.errText(e))); return true; }
     if (a === 'acout') { Acct.signOut().then(() => { menu.toast('تم تسجيل الخروج'); menu.openProfile(); }); return true; }
     if (a === 'lbme') { menu.openProfile(); return true; }
+    if (a === 'acdel') { menu._modal('<div class="pf3">' + top('حذف الحساب') + '<p>بينحذف حسابك وكؤوسك من السيرفر نهائيًا، وما نقدر نرجعها.</p><div class="mbtns"><button class="gold sm" data-act="acdelgo">احذف حسابي</button><button class="gold sm" data-act="lbme">لا، رجوع</button></div></div>', true); return true; }
+    if (a === 'acdelgo') { Acct.deleteMe().then(() => { menu.toast('انحذف حسابك'); menu.openProfile(); }).catch(e => menu.toast(Acct.errText(e))); return true; }
     return ta.call(this, menu, a, el);
   };
 
@@ -303,7 +306,8 @@ body.lang-en .pf3back svg{transform:scaleX(-1)}
     'تم تسجيل الدخول ✅': 'Signed in ✅', 'تم تسجيل الخروج': 'Signed out', 'أهلًا فيك! جاري تحميل تقدّمك…': 'Welcome back! Loading your progress…',
     'جاري تحميل الترتيب…': 'Loading the ranking…', 'حاول مرة ثانية': 'Try again', 'ما في لاعبين بالترتيب للحين — العب وكن الأول! 🏆': 'No players in the ranking yet — play and be the first! 🏆',
     'فوز أونلاين +30 🏆 · خسارة أونلاين −20 · فوز على الكمبيوتر +10 · خسارة −5': 'Online win +30 🏆 · online loss −20 · win vs computer +10 · loss −5',
-    'بالعالم': 'in the world', 'دوري': 'League', 'برونزي': 'Bronze', 'فضي': 'Silver', 'ذهبي': 'Gold', 'كريستالي': 'Crystal', 'ماسي': 'Diamond', 'أسطوري': 'Legend'
+    'بالعالم': 'in the world', 'حذف الحساب': 'Delete account', 'احذف حسابي': 'Delete my account', 'لا، رجوع': 'No, go back', 'انحذف حسابك': 'Your account was deleted',
+    'بينحذف حسابك وكؤوسك من السيرفر نهائيًا، وما نقدر نرجعها.': 'Your account and trophies will be deleted from the server for good, and we cannot bring them back.', 'دوري': 'League', 'برونزي': 'Bronze', 'فضي': 'Silver', 'ذهبي': 'Gold', 'كريستالي': 'Crystal', 'ماسي': 'Diamond', 'أسطوري': 'Legend'
   });
   if (typeof Lang !== 'undefined') Lang._re = null;
 })();
