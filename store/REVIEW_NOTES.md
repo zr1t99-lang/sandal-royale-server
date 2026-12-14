@@ -10,7 +10,8 @@ HOW TO TEST
 - Account deletion: Profile → "حذف الحساب" (Delete account). It deletes the account and its data on our server immediately.
 
 IN-APP PURCHASES / ADS
-- Version 1.0 contains no real-money purchases. (See the checklist: hide or connect the store before submitting.)
+- The in-game Shop (main menu → Shop) sells 10 consumable in-app purchases via StoreKit: 5 coin packs (sr.coins.500 / 1100 / 3000 / 6500 / 14000) and 5 gem packs (sr.gems.20 / 44 / 120 / 270 / 600), $0.99 to $19.99. They only add in-game currency; there are no subscriptions. Currency is granted on the device once StoreKit confirms the transaction, and a repeated transaction id is ignored.
+- Coins and gems are spent in the Shop on characters, sandals, outfits, hats, trails and emotes, and on loot chests. Coins are also earned for free by playing matches and by watching optional rewarded ads.
 - Rewarded video ads (Google AdMob) are optional and give free in-game coins. The App Tracking Transparency prompt is shown once; the game works the same if the user declines.
 
 CONTENT
