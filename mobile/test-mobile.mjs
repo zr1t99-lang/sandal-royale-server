@@ -43,5 +43,9 @@ try {
   ok('every font file in fonts.css exists (' + readdirSync(join(t, 'vendor/fonts')).filter(f => f.endsWith('.woff2')).length + ')');
   for (const f of MODELS) { const b = readFileSync(join(t, f)); assert.equal(b.toString('latin1', 0, 4), 'glTF'); assert.equal(b.readUInt32LE(8), b.length); } ok('every character and prop model is a complete .glb');
   assert.match(html, /wss:\/\/sandal-royale-eu\.onrender\.com/); ok('online play points at the Frankfurt server');
+  const pkgj = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  assert.ok(pkgj.dependencies['@capgo/native-purchases']); assert.match(html, /window.SR_PAY = {/);
+  for (const id of ['sr.coins.500','sr.coins.1100','sr.coins.3000','sr.coins.6500','sr.coins.14000','sr.gems.20','sr.gems.44','sr.gems.120','sr.gems.270','sr.gems.600']) { const a = id.split('.')[2]; assert.match(html, new RegExp('n: ' + a + '[,} ]')); }
+  ok('StoreKit purchases are wired (plugin + SR_PAY + 10 pack ids)');
 } finally { rmSync(t, { recursive: true, force: true }); }
 console.log(`\n${n} checks passed`);
