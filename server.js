@@ -43,6 +43,7 @@ const server = http.createServer((req, res) => {
   const u = decodeURIComponent((req.url || '/').split('?')[0]);
   let buf = null, type = 'text/plain', key = u;
   if (u === '/health') { buf = Buffer.from('ok v' + VERSION + ' rooms=' + rooms.size + ' online=' + wss.clients.size); key = null; }
+  else if (u === '/app-ads.txt') { buf = Buffer.from('google.com, pub-8670845591744242, DIRECT, f08c47fec0942fa0\n'); key = null; }   // AdMob publisher check
   else if (u === '/stats') { buf = Buffer.from(JSON.stringify(stats())); type = TYPES['.json']; key = null; }
   else if (MOVED_TO && (u === '/' || u === '/index.html')) { buf = movedPage(); type = TYPES['.html']; key = null; }
   else {
