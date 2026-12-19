@@ -552,6 +552,11 @@ const LANG_EN = {
   'ضد': 'vs',
   // ---- the new menu / wheel / ladder / tournaments / free coins ----
   'عجلة الحظ': 'Lucky Wheel',
+  'جاهزة!': 'Ready!',
+  'استلم!': 'Claim!',
+  'ارجع كل يوم وتكبر الهدية': 'Come back every day and the gift grows',
+  'استلمت هدية اليوم — ارجع بكرة!': "You got today's gift — come back tomorrow!",
+  'تمام 🎉': 'OK 🎉',
   'لفّة مجانية!': 'Free spin!',
   'لف!': 'SPIN!',
   'غالبًا': 'often',

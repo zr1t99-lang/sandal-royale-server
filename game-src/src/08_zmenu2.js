@@ -27,10 +27,7 @@ const MENU2_CSS = `
 .giftb.m2-sm.hour .gt{-webkit-text-stroke-color:#6a3a04}
 .giftb.m2-sm.wait .gc{filter:saturate(.45) brightness(.85) drop-shadow(0 calc(var(--u)*6) calc(var(--u)*6) rgba(0,0,0,.5));animation:none}
 .giftb.m2-sm.wait .gt{color:#ffe9a8;-webkit-text-stroke-color:#3a1606}
-.giftb.m2-wh .gc svg{animation:m2spin 14s linear infinite}
-.giftb.m2-wh.ready .gc svg{animation-duration:5s}
-@keyframes m2spin{to{transform:rotate(360deg)}}
-/* ---- the wheel ---- */
+/* ---- the daily gift (7-day ladder) ---- */
 #sr-wh{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;direction:rtl;font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;color:#fff3df;--w:min(1vw,1.75vh);background:radial-gradient(circle at 50% 50%,#5a1a8a 0,#2a0840 55%,#12031c 100%)}
 #sr-wh.on{display:flex;animation:gfIn .3s ease-out}
 #sr-wh .wrap{display:flex;align-items:center;gap:calc(var(--w)*5)}
@@ -57,7 +54,16 @@ const MENU2_CSS = `
 #sr-wh .res img{width:calc(var(--w)*9);height:calc(var(--w)*9);object-fit:contain;animation:gbRise .5s cubic-bezier(.2,1.6,.4,1) both}
 #sr-wh .gold{margin-top:calc(var(--w)*1.4);border:calc(var(--w)*.4) solid #fff2b0;border-radius:calc(var(--w)*1.8);height:calc(var(--w)*6.4);padding:0 calc(var(--w)*3.4);font:inherit;font-weight:900;font-size:calc(var(--w)*2.8);color:#5b2a05;background:linear-gradient(#ffe066,#f2a91a);box-shadow:0 calc(var(--w)*.6) 0 #a5600a;cursor:pointer}
 #sr-wh canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-@media (orientation:portrait){#sr-wh .wrap{flex-direction:column}#sr-wh .wheel{width:calc(var(--w)*80);height:calc(var(--w)*80)}}
+#sr-wh .wrap.dly{flex-direction:column;gap:calc(var(--w)*2.4)}
+#sr-wh .days{display:grid;grid-template-columns:repeat(7,calc(var(--w)*11.5));gap:calc(var(--w)*1.2);direction:rtl}
+#sr-wh .dg{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--w)*.4);padding:calc(var(--w)*1) 0;border-radius:calc(var(--w)*1.6);background:rgba(0,0,0,.3);border:calc(var(--w)*.35) solid rgba(255,242,176,.25);font-weight:800}
+#sr-wh .dg small{font-size:calc(var(--w)*1.9);opacity:.85}
+#sr-wh .dg img{width:calc(var(--w)*5.6);height:calc(var(--w)*5.6);object-fit:contain}
+#sr-wh .dg b{font-size:calc(var(--w)*3);color:#ffd23c}
+#sr-wh .dg i{position:absolute;top:calc(var(--w)*.4);left:calc(var(--w)*.8);font-style:normal;color:#8ee04e;font-size:calc(var(--w)*2.6)}
+#sr-wh .dg.done{opacity:.55}
+#sr-wh .dg.now{border-color:#ffd23c;background:rgba(255,210,60,.18);animation:m2hub 1s ease-in-out infinite}
+@media (orientation:portrait){#sr-wh .days{grid-template-columns:repeat(4,calc(var(--w)*18))}}
 /* ---- simpler «ضد الكمبيوتر» ---- */
 .l2row{display:flex;align-items:center;justify-content:center;gap:calc(var(--m)*4);direction:ltr;margin:calc(var(--m)*9) 0 calc(var(--m)*2)}
 .l2c{position:relative;width:calc(var(--m)*118);border-radius:calc(var(--m)*14);padding:calc(var(--m)*4) calc(var(--m)*4) calc(var(--m)*6);background:linear-gradient(#5fc84a,#22762a);text-align:center;color:#fff;box-shadow:0 calc(var(--m)*4) 0 rgba(0,0,0,.35);direction:rtl}
@@ -105,87 +111,57 @@ body.lang-en .l2big .arr{display:inline-block;transform:scaleX(-1)}
 .l2go small{font-size:.7em;display:inline-flex;align-items:center;gap:calc(var(--m)*2);background:rgba(90,30,0,.2);border-radius:99px;padding:0 calc(var(--m)*6)}
 .mmodal .mcard.wide:has(.l2row){width:min(96vw,calc(var(--m)*560));padding-top:calc(var(--m)*6);padding-bottom:calc(var(--m)*6)}
 `;
-const WHEEL = [{ t: 'c', v: 10, c: '#ffcf3a' }, { t: 'g', v: 1, c: '#8a4ae0' }, { t: 'c', v: 10, c: '#ff8a3a' }, { t: 'c', v: 30, c: '#3fbe4a' }, { t: 'c', v: 10, c: '#ffcf3a' }, { t: 'i', c: '#e8283a' }, { t: 'c', v: 10, c: '#ff8a3a' }, { t: 'c', v: 30, c: '#2f8fe0' }];
-const WHEEL_ODDS = [['c10', 64], ['c30', 18], ['g1', 13], ['item', 5]];      // % — skins are rare, and the dearer the skin the rarer
+// Daily gift: a fixed 7-day ladder (no chance, no wheel). Same prize for everyone on the same day of the streak;
+// miss a day and the ladder starts again from day 1. (Replaced the old lucky wheel so the game has no simulated gambling.)
+const DAILY = [{ t: 'c', v: 10 }, { t: 'c', v: 15 }, { t: 'g', v: 1 }, { t: 'c', v: 20 }, { t: 'c', v: 25 }, { t: 'c', v: 30 }, { t: 'g', v: 2 }];
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-function wheelSVG(big) {
-  const N = WHEEL.length, R = 100, seg = (i) => { const a0 = (i / N) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / N) * Math.PI * 2 - Math.PI / 2; return 'M0,0 L' + (Math.cos(a0) * R).toFixed(2) + ',' + (Math.sin(a0) * R).toFixed(2) + ' A' + R + ',' + R + ' 0 0,1 ' + (Math.cos(a1) * R).toFixed(2) + ',' + (Math.sin(a1) * R).toFixed(2) + ' Z'; };
-  let s = '<svg viewBox="-118 -118 236 236" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="whg' + (big ? 'b' : 's') + '" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
-  s += '<circle r="116" fill="#6a2a04"/><circle r="111" fill="#ffc21a"/><circle r="104" fill="#8a4a0a"/>';
-  WHEEL.forEach((w, i) => { s += '<path d="' + seg(i) + '" fill="' + w.c + '" stroke="#fff3c0" stroke-width="2"/>'; });
-  s += '<circle r="100" fill="url(#whg' + (big ? 'b' : 's') + ')"/>';
-  if (big) WHEEL.forEach((w, i) => { const a = ((i + 0.5) / N) * 360; const lab = w.t === 'c' ? w.v : w.t === 'g' ? '+1' : 'سكن', ic = w.t === 'c' ? '<image href="ui/coin.png" x="-12" y="-62" width="24" height="24"/>' : '<text y="-42" text-anchor="middle" font-size="22">' + (w.t === 'g' ? '💎' : '🎁') + '</text>';
-    s += '<g transform="rotate(' + a + ')"><text y="-70" text-anchor="middle" font-family="Lilita One,Baloo Bhaijaan 2,sans-serif" font-size="' + (w.t === 'c' ? 26 : w.t === 'g' ? 22 : 19) + '" fill="#fff" stroke="#4a1a04" stroke-width="5" paint-order="stroke">' + lab + '</text>' + ic + '</g>'; });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; s += '<circle class="bl' + (i % 2) + '" cx="' + (Math.cos(a) * 108).toFixed(1) + '" cy="' + (Math.sin(a) * 108).toFixed(1) + '" r="4.2" fill="#fff8d0"/>'; }
-  return s + '</svg>';
-}
+const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const dailyIcon = () => '<img alt="" draggable="false" src="ui/chest_daily.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">';
 const Wheel = {
   d() { return Profile.d; },
   ready() { return this.d().wheelDay !== dayKey(); },
   msLeft() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return m - n; },
-  _pickItem() {
-    const pool = SHOP_ITEMS.filter(i => i.price > 0 && !i.cur && !Profile.owns(i.id) && !(i.cat === 'thobe' && i.char && !Profile.owns('char:' + i.char))); if (!pool.length) return null;
-    const w = pool.map(i => Math.pow(i.price, -1.4)), sum = w.reduce((a, b) => a + b, 0); let r = Math.random() * sum;
-    for (let k = 0; k < pool.length; k++) { r -= w[k]; if (r <= 0) return pool[k]; } return pool[pool.length - 1];
+  // index (0..6) of the gift that can be claimed now, or of the one claimed today
+  idx() {
+    const d = this.d(), s = Math.max(0, d.dailyStreak | 0);
+    if (this.ready()) return (d.wheelDay === yesterdayKey() ? s : 0) % DAILY.length;
+    return (Math.max(1, s) - 1) % DAILY.length;
   },
-  _roll() {
-    let r = Math.random() * 100, k = 'c10'; for (const [n, p] of WHEEL_ODDS) { r -= p; if (r <= 0) { k = n; break; } }
-    let item = null; if (k === 'item') { item = this._pickItem(); if (!item) k = 'c30'; }
-    const want = k === 'c10' ? (w => w.t === 'c' && w.v === 10) : k === 'c30' ? (w => w.t === 'c' && w.v === 30) : k === 'g1' ? (w => w.t === 'g') : (w => w.t === 'i');
-    const segs = WHEEL.map((w, i) => want(w) ? i : -1).filter(i => i >= 0);
-    return { k, item, seg: segs[(Math.random() * segs.length) | 0] };
+  _tile(g, i, cur, ready) {
+    const done = i < cur || (i === cur && !ready), now = i === cur && ready;
+    const ic = g.t === 'c' ? '<img alt="" src="ui/coin.png">' : '<img alt="" src="ui/gem.png">';
+    return '<div class="dg' + (done ? ' done' : '') + (now ? ' now' : '') + '"><small><span>يوم</span> ' + (i + 1) + '</small>' + ic + '<b>' + g.v + '</b>' + (done ? '<i>✓</i>' : '') + '</div>';
   },
   open(menu) {
     this.menu = menu; let e = document.getElementById('sr-wh'); if (!e) { e = document.createElement('div'); e.id = 'sr-wh'; document.body.appendChild(e); e.addEventListener('click', ev => this._click(ev)); }
-    this.el = e; this.rot = this.rot || 0; const ready = this.ready();
-    e.innerHTML = '<canvas></canvas><button class="x" data-w="x">✕</button><div class="wrap"><div class="wheel"><svg class="ptr" viewBox="0 0 60 72"><path d="M30 70 L6 18 A26 26 0 1 1 54 18 Z" fill="#e8283a" stroke="#fff2b0" stroke-width="5"/><circle cx="30" cy="24" r="9" fill="#ffd23c"/></svg>' +
-      '<div class="disc" style="transform:rotate(' + this.rot + 'deg)">' + wheelSVG(true) + '</div><button class="hub' + (ready ? ' go' : '') + '" data-w="spin"' + (ready ? '' : ' disabled') + '>' + (ready ? 'لف!' : '⏳<small data-w-t></small>') + '</button></div>' +
-      '<div class="side"><h2>🎡 عجلة الحظ</h2><div class="odds"><span>' + coinImg() + ' 10 <i>غالبًا</i></span><span>' + coinImg() + ' 30 <i>أحيانًا</i></span><span>💎 1 <i>قليل</i></span><span>🎁 سكن <i>نادر جدًا!</i></span></div>' +
-      '<div class="res">' + (ready ? '<span>لفة وحدة مجانية كل يوم</span>' : '<span>لفّيت اليوم — ارجع بكرة!</span>') + '</div></div></div>';
+    this.el = e; const ready = this.ready(), cur = this.idx();
+    e.innerHTML = '<canvas></canvas><button class="x" data-w="x">✕</button><div class="wrap dly"><h2>🎁 هدية اليوم</h2>' +
+      '<div class="days">' + DAILY.map((g, i) => this._tile(g, i, cur, ready)).join('') + '</div>' +
+      '<div class="res">' + (ready ? '<span>ارجع كل يوم وتكبر الهدية</span><button class="gold" data-w="claim">استلم!</button>' : '<span>استلمت هدية اليوم — ارجع بكرة!</span><span>⏳ <small data-w-t></small></span>') + '</div></div>';
     e.classList.add('on'); this._tmr();
   },
   _tmr() { clearInterval(this._t); const f = () => { const t = this.el && this.el.querySelector('[data-w-t]'); if (!t || !this.el.classList.contains('on')) return clearInterval(this._t); const s = Math.floor(this.msLeft() / 1000); t.textContent = Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }; f(); this._t = setInterval(f, 1000); },
   _click(ev) {
     const b = ev.target.closest('[data-w]'); if (!b) return; const a = b.dataset.w;
-    if (a === 'x' || a === 'ok') { if (this.spinning) return; SR_AUDIO.sfx(a === 'x' ? 'back' : 'click'); this.close(); }
-    else if (a === 'spin') this.spin();
+    if (a === 'x' || a === 'ok') { SR_AUDIO.sfx(a === 'x' ? 'back' : 'click'); this.close(); }
+    else if (a === 'claim') this.claim();
   },
   close() {
     const e = this.el; if (!e) return; e.classList.remove('on'); e.innerHTML = ''; clearInterval(this._t); this.menu && this.menu._sync && this.menu._sync();
     if (this.menu && this.menu._giftTick) this.menu._giftTick();
     if (this._after) { const f = this._after; this._after = null; setTimeout(f, 250); }
   },
-  spin() {
-    if (this.spinning || !this.ready()) return; this.spinning = true; SR_AUDIO.init(); SR_AUDIO.sfx('click');
-    const d = this.d(), r = this._roll(); d.wheelDay = dayKey();
-    // the prize is given right away (closing the app mid-spin loses nothing); the wheel only shows it
-    if (r.k === 'c10') d.coins += 10; else if (r.k === 'c30') d.coins += 30; else if (r.k === 'g1') d.gems = (d.gems || 0) + 1;
-    else if (r.item) { if (!Array.isArray(d.gifts)) d.gifts = []; d.gifts.push({ gid: 'wh' + Date.now().toString(36), item: r.item.id, msg: 'طلع لك من عجلة الحظ! 🎡', from: { name: 'عجلة الحظ' }, at: Date.now() }); }
-    Profile.save(); if (this.menu && this.menu._holdCounters && r.k !== 'item') this.menu._holdCounters([{ t: r.k === 'g1' ? 'gems' : 'coins', v: r.k === 'c10' ? 10 : r.k === 'c30' ? 30 : 1 }]);
-    const hub = this.el.querySelector('.hub'); hub.classList.remove('go'); hub.disabled = true; hub.innerHTML = '🍀';
-    const disc = this.el.querySelector('.disc'), ptr = this.el.querySelector('.ptr'), N = WHEEL.length, segA = 360 / N;
-    const start = this.rot % 360, jitter = (Math.random() - 0.5) * segA * 0.6, target = start - (start % 360) + 360 * 6 + (360 - (r.seg + 0.5) * segA) + jitter;
-    const T = 5200, t0 = performance.now(); let last = Math.floor(start / segA);
-    const ease = k => 1 - Math.pow(1 - k, 4);
-    const step = now => {
-      const k = Math.min(1, (now - t0) / T), a = start + (target - start) * ease(k); disc.style.transform = 'rotate(' + a + 'deg)'; this.rot = a;
-      const s = Math.floor(a / segA); if (s !== last) { last = s; ptr.classList.remove('tk'); void ptr.offsetWidth; ptr.classList.add('tk'); SR_AUDIO.sfx('count', null, 0.25); }
-      if (k < 1) requestAnimationFrame(step); else this._done(r);
-    };
-    requestAnimationFrame(step);
-  },
-  _done(r) {
-    this.spinning = false; const e = this.el, res = e.querySelector('.res'); Buzz('heavy');
-    let h;
-    if (r.k === 'item') h = '<span style="font-size:calc(var(--w)*9)">🎁</span><b>سكن نادر!</b><span>افتح هديتك…</span>';
-    else if (r.k === 'g1') h = '<span style="font-size:calc(var(--w)*9)">💎</span><b>+1 جوهرة</b>';
-    else h = '<img alt="" src="ui/coin.png"><b>+' + (r.k === 'c10' ? 10 : 30) + ' عملة</b>';
-    res.innerHTML = h + '<button class="gold" data-w="ok">' + (r.k === 'item' ? 'افتحها 🎁' : 'تمام 🎉') + '</button>';
-    SR_AUDIO.sfx(r.k === 'item' ? 'win' : 'coin'); if (r.k === 'item') SR_AUDIO.sfx('win', null, 0.6);
-    this._confetti(r.k === 'item' ? 160 : 70);
-    const m = this.menu;
-    if (r.k !== 'item') this._after = () => { if (m && m.flyTo && m.active) { m.flyTo(r.k === 'g1' ? 'gems' : 'coins', r.k === 'c10' ? 10 : r.k === 'c30' ? 30 : 1); } else if (m) m._sync(); };
-    else this._after = () => { try { Gift.check(); } catch (x) { } };
+  claim() {
+    if (!this.ready()) return; SR_AUDIO.init(); SR_AUDIO.sfx('click');
+    const d = this.d(), i = this.idx(), g = DAILY[i];
+    d.dailyStreak = i + 1; d.wheelDay = dayKey();
+    if (g.t === 'c') d.coins += g.v; else d.gems = (d.gems || 0) + g.v;
+    Profile.save(); if (this.menu && this.menu._holdCounters) this.menu._holdCounters([{ t: g.t === 'g' ? 'gems' : 'coins', v: g.v }]);
+    const days = this.el.querySelector('.days'); if (days) days.innerHTML = DAILY.map((x, k) => this._tile(x, k, i, false)).join('');
+    const res = this.el.querySelector('.res'); Buzz('heavy');
+    res.innerHTML = (g.t === 'c' ? '<img alt="" src="ui/coin.png"><b>+' + g.v + ' عملة</b>' : '<span style="font-size:calc(var(--w)*9)">💎</span><b>+' + g.v + ' جوهرة</b>') + '<button class="gold" data-w="ok">تمام 🎉</button>';
+    SR_AUDIO.sfx('coin'); this._confetti(70);
+    const m = this.menu; this._after = () => { if (m && m.flyTo && m.active) m.flyTo(g.t === 'g' ? 'gems' : 'coins', g.v); else if (m) m._sync(); };
   },
   _confetti(n) {
     const cv = this.el.querySelector('canvas'); if (!cv) return; const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
@@ -206,8 +182,8 @@ window.Wheel = Wheel;
     let b = sec.querySelector('.giftb.m2-wh');
     if (!b) {
       const old = sec.querySelector('.giftb:not(.m2-wh):not(.m2-sm)'); if (old) old.remove();
-      b = document.createElement('button'); b.className = 'giftb m2-wh'; b.setAttribute('aria-label', 'عجلة الحظ'); b.style.cssText = PC(150, 352, 196, 256);
-      b.innerHTML = '<div class="gc">' + wheelSVG(false) + '<span class="gbadge">!</span></div><span class="gl">عجلة الحظ</span><span class="gt"></span>';
+      b = document.createElement('button'); b.className = 'giftb m2-wh'; b.setAttribute('aria-label', 'هدية اليوم'); b.style.cssText = PC(150, 352, 196, 256);
+      b.innerHTML = '<div class="gc">' + dailyIcon() + '<span class="gbadge">!</span></div><span class="gl">هدية اليوم</span><span class="gt"></span>';
       b.addEventListener('click', e => { e.stopPropagation(); SR_AUDIO.init(); SR_AUDIO.sfx('click'); Wheel.open(this); });
       art.appendChild(b); clearInterval(this._gT); this._gT = setInterval(() => this._giftTick(), 1000);
     }
@@ -216,7 +192,7 @@ window.Wheel = Wheel;
   MenuController.prototype._giftTick = function () {
     const b = this.secs && this.secs.main && this.secs.main.querySelector('.giftb.m2-wh'); if (!b) return;
     const ready = Wheel.ready(); b.classList.toggle('ready', ready); b.querySelector('.gbadge').style.display = ready ? '' : 'none';
-    const t = b.querySelector('.gt'); if (ready) t.textContent = 'لفّة مجانية!'; else { const s = Math.floor(Wheel.msLeft() / 1000); t.textContent = '⏳ ' + Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+    const t = b.querySelector('.gt'); if (ready) t.textContent = 'جاهزة!'; else { const s = Math.floor(Wheel.msLeft() / 1000); t.textContent = '⏳ ' + Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   };
   MenuController.prototype.openGift = function () { Wheel.open(this); };
   // ---- the right panel ----
